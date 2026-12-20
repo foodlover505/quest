@@ -1086,8 +1086,8 @@ html,body{overflow:hidden}
 }
 .device.tablet .view{padding-top:26px}
 .device.tablet .side{padding-top:20px}
-.tabbar{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 16px));padding-top:4px}
-.qadd{bottom:calc(64px + max(4px,calc(env(safe-area-inset-bottom,0px) - 16px)))}
+.tabbar{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 6px));padding-top:4px}
+.qadd{bottom:calc(64px + max(4px,calc(env(safe-area-inset-bottom,0px) - 6px)))}
 .yard5{min-height:540px}
 .mailobj{left:12px;top:14px}
 .mailobj svg{width:62px;height:70px}
@@ -2536,7 +2536,7 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 20 Dec · 7</div></div>`;
+  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 20 Dec · 8</div></div>`;
 }
 
 /* ================= RENDER ================= */
