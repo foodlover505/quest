@@ -1,0 +1,318 @@
+  if(a.mode==="reward")return s.reward?`Clear for ${plural(s.streak,s.unit)} running. The cats are visiting.`:`Clear for ${plural(s.streak,s.unit)}. ${3-s.streak} more and the cats come to visit.`;
+  return "Nothing overdue.";}
+function areaSummarySheet(a){const lb=areaLabel(a);const ps=S.projects.filter(p=>p.areaId===a.id&&!p.closed);
+  sheet(`<div class="row" style="gap:12px"><span class="plot" style="width:52px;height:52px;border-radius:16px">${BLD[a.icon].svg}</span><div><h3>${esc(a.name)}</h3><span class="small ${lb.cls}" style="font-weight:800">${esc(lb.text)}</span></div></div>
+  <div class="stack" style="gap:8px;margin-top:12px"><div class="small muted">${esc(a.about||"")}</div>
+  <div class="card small"><b>${plural(ps.length,"project")}</b> · ${areaReason(a)}</div>
+  <div class="small"><span class="muted">Last worked on:</span> ${lastWorked(a)}</div>
+  <button class="btn" data-openarea="${a.id}">Open ${esc(a.name)}</button></div>`);}
+function dateBtn(t){return t.date?`<button class="chip datechip on" data-pickday="${t.id}" style="padding:6px 10px" aria-label="Scheduled ${nice(t.date)}. Change the day">${dayLabel(t.date)}</button>`:`<button class="iconbtn calbtn" data-pickday="${t.id}" aria-label="Pick a day" title="No day yet">${I.cal}</button>`;}
+function bellBtn(t){return `<button class="iconbtn" data-bell="${t.id}" aria-label="${t.bell?"Turn off reminder":"Turn on reminder"} for ${esc(t.title)}" aria-pressed="${!!t.bell}" style="width:34px;height:34px;${t.bell?"background:var(--sun);border-color:#e3b23c":""}">${I.bell}</button>`;}
+function areaTaskRow(t){const who=personOf(t.who);const p=projOf(t.projectId);
+  const meta=[p&&!p.noStages?stageOf(p,t):"",t.repeat?"↻ "+REPL[t.repeat]+(t.repeatUntil?" until "+short(t.repeatUntil):""):"",t.due?"Due "+dueLbl(t.due):""].filter(Boolean).join(" · ");
+  return `<div class="task ${flashTask===t.id?"flash":""}" style="align-items:center"><button class="check ${t.done?"done":""}" data-toggle="${t.id}" aria-label="Mark ${esc(t.title)} done"></button><div class="t" data-edittask="${t.id}" role="button" tabindex="0" style="cursor:pointer"><b>${esc(t.title)}</b><span class="small muted">${esc(meta)}</span></div>${who?`<span class="who" title="With ${esc(who.name)}">${mateSVG(who)}</span>`:""}${dateBtn(t)}${bellBtn(t)}</div>`;}
+function projCard(p){const pr=projProgress(p),st=currentStage(p);
+  const all=S.tasks.filter(t=>t.projectId===p.id);const open=all.filter(t=>!t.done);const d=all.length-open.length;
+  const pct=all.length?d/all.length*100:0;
+  const where=p.type==="event"?`${Math.max(0,daysFrom(p.due))} days to go${p.noStages?"":` · in <b>${esc(st.name)}</b>`}`:p.type==="pipeline"?p.stages.map(s=>esc(s.name)).join(" → "):p.type==="repeating"?`Next meeting ${nice(p.roundEnd).toLowerCase()}`:p.noStages?esc(timing(p)):`Stage: <b>${esc(st.name)}</b>`;
+  return `<div class="card" style="padding:0;overflow:hidden"><button data-proj="${p.id}" style="border:0;background:none;text-align:left;width:100%;padding:14px 14px 10px;display:block"><div class="row between"><b>${esc(p.name)}</b><span class="tag">${esc(timing(p))}</span></div>${p.target?`<div class="small muted" style="margin:2px 0 8px">Goal: ${esc(p.target)}</div>`:`<div style="height:8px"></div>`}<div class="bar"><i style="width:${pct}%"></i></div><div class="row between small" style="margin-top:6px"><span>${where}</span><span class="muted">${d} of ${all.length} done</span></div></button>
+  <div style="padding:0 14px 10px;border-top:1px solid var(--line)">${open.slice(0,5).map(areaTaskRow).join("")||`<div class="small muted" style="padding:10px 0">No open tasks.</div>`}${open.length>5?`<button class="link small" data-proj="${p.id}">+ ${open.length-5} more in the project</button>`:""}<div><button class="link small" data-addtaskp="${p.id}">+ Add task</button></div></div></div>`;}
+function areaHealth(a){const s=areaState(a);const ps=S.projects.filter(p=>p.areaId===a.id&&!p.closed);const hs=ps.map(p=>({p,h:projHealth(p)}));
+  const bad=[],good=[];let score=0;
+  if(s.urgent){bad.push("Due and untouched: "+s.overdue[0].title);score+=2;}else if(s.overdue.length){bad.push(plural(s.overdue.length,"task")+" overdue, but things are moving");score+=1;}else good.push("Nothing overdue");
+  const off=hs.filter(x=>x.h.level==="off"),risk=hs.filter(x=>x.h.level==="risk");
+  if(off.length){bad.push(off.map(x=>x.p.name).join(", ")+" off track");score+=2;}if(risk.length){bad.push(risk.map(x=>x.p.name).join(", ")+" at risk");score+=1;}if(!off.length&&!risk.length&&ps.length)good.push("Every project on track");
+  if(!s.checked){bad.push("Not checked in this "+s.unit);}else good.push(s.streak?plural(s.streak,s.unit)+" clear in a row":"Checked in this "+s.unit);
+  const quiet=S.people.filter(x=>inArea(x,a.id)&&x.status==="stalled");if(quiet.length){bad.push(quiet.map(x=>x.name).join(", ")+" stalled");score+=1;}
+  const level=score>=3?"off":score>=1?"risk":"ok";return {level,label:{ok:"On track",risk:"At risk",off:"Off track"}[level],col:{ok:"var(--leaf)",risk:"var(--sun-deep)",off:"var(--ember)"}[level],bad,good,hs,s};}
+function areaStatusHTML(a){const h=areaHealth(a);const s=h.s;const nowW=weekCounts(a.id,0),lastW=weekCounts(a.id,1);
+  const ppl=S.people.filter(x=>inArea(x,a.id));const lastT=S.tasks.filter(t=>t.areaId===a.id&&t.touched).sort((x,y)=>x.touched.localeCompare(y.touched)).pop();
+  const stat=(n,l,warn)=>`<div class="stat"><div class="count" style="${warn?"color:var(--ember)":""}">${n}</div><div class="small muted">${l}</div></div>`;
+  return `<div class="stack"><div class="card health"><span class="eyebrow">Area health</span><span class="hbadge"><i style="background:${h.col}"></i>${h.label}</span>${h.bad.map(x=>`<div class="small">• ${esc(x)}</div>`).join("")}${h.good.map(x=>`<div class="small muted">✓ ${esc(x)}</div>`).join("")}</div>
+  <div class="pgrid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${stat(h.hs.length,"active projects")}${stat(nowW,"done this week")}${stat(lastW,"done last week")}${stat(s.overdue.length,"overdue now",s.overdue.length>0)}${stat(lastT?(lastT.touched===TODAY?"Today":-daysFrom(lastT.touched)+"d"):"–","since anything moved")}${stat(s.streak,s.unit+"s clear in a row")}${a.team||ppl.length?stat(ppl.length,"people"):""}</div>
+  <div class="card"><span class="eyebrow">Projects</span>${h.hs.map(({p,h:ph})=>`<button class="row between" data-proj="${p.id}" style="border:0;background:none;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)"><span><b>${esc(p.name)}</b><span class="small muted" style="display:block">${esc(timing(p))}${ph.bad[0]?" · "+esc(ph.bad[0]):""}</span></span><span class="status" style="background:${ph.col};color:#fff">${ph.label}</span></button>`).join("")||`<div class="small muted">No projects yet.</div>`}</div></div>`;}
+function areaTeamHTML(a){const ppl=S.people.filter(x=>inArea(x,a.id));const others=S.people.filter(x=>!inArea(x,a.id));const ps=S.projects.filter(p=>p.areaId===a.id&&!p.closed);
+  return `${ppl.length?roomHTML(a,ppl):""}<div class="card stack"><div><span class="eyebrow">Who has what</span><div class="small muted">Everyone in ${esc(a.name)} and what they're holding in each project.</div></div>
+  ${ppl.map(x=>{const open=S.tasks.filter(t=>t.who===x.id&&!t.done&&t.areaId===a.id);const byP=ps.map(p=>({p,ts:open.filter(t=>t.projectId===p.id)})).filter(g=>g.ts.length);const loose=open.filter(t=>!t.projectId);
+    return `<div class="row between" style="border-top:1px solid var(--line);padding-top:10px;gap:10px;align-items:flex-start"><div class="row" style="gap:8px;min-width:0;align-items:flex-start"><div style="width:44px;flex:none">${mateSVG(x)}</div><div style="min-width:0"><b>${esc(x.name)}</b> <span class="status s-${x.status}">${x.status}</span>${x.desc?`<div class="small muted">${esc(x.desc)}</div>`:""}${x.said?`<div class="small">“${esc(x.said)}”</div>`:""}
+    <div class="assign">${byP.map(g=>`<div class="pj">${esc(g.p.name)}</div>${g.ts.map(t=>`<div class="small" data-edittask="${t.id}" role="button" tabindex="0" style="cursor:pointer">• ${esc(t.title)}${t.due?` <span class="muted">· due ${dueLbl(t.due)}</span>`:""}</div>`).join("")}`).join("")}${loose.length?`<div class="pj">No project</div>${loose.map(t=>`<div class="small">• ${esc(t.title)}</div>`).join("")}`:""}${!open.length?`<div class="small muted">Nothing assigned yet.</div>`:""}</div></div></div>
+    <div class="row" style="gap:8px;flex:none"><button class="btn small soft" data-hand="${x.id}">Hand a task</button><button class="btn small soft" data-logupd="${x.id}">Log update</button><button class="link small" data-rmfromarea="${x.id}">Remove</button></div></div>`;}).join("")||`<div class="small muted">Nobody here yet.</div>`}
+  <div><span class="small" style="font-weight:800">Add from People</span><div class="row wrap" style="gap:6px;margin-top:6px">${others.map(x=>`<button class="chip" data-addtoarea="${x.id}" style="padding:8px 12px">+ ${esc(x.name)}</button>`).join("")}<button class="chip" data-newinarea="${a.id}" style="padding:8px 12px">+ New person</button></div></div></div>`;}
+function projRow(p){const pr=projProgress(p);const kd=projKind(p);const ts=S.tasks.filter(t=>t.projectId===p.id);const od=ts.filter(t=>!t.done&&t.due&&daysFrom(t.due)<0).length;let info="",vis="";
+  if(kd==="pipeline"){const open=ts.filter(t=>!t.done);info=`${plural(p.stages.length,"step")} · `+p.stages.map(st=>`${esc(st.name)} ${open.filter(t=>stageOf(p,t)===st.name).length}`).join(" → ");}
+  else if(kd==="meeting"){info=`3 stages: Before · During · After · next meeting ${dueLbl(p.roundEnd)}`;}
+  else if(p.noStages){info="No stages";vis=`<div class="bar"><i style="width:${pr.pct}%"></i></div>`;}
+  else{const st=currentStage(p);const ci=p.stages.indexOf(st);info=`${plural(p.stages.length,"stage")} · now in stage ${ci+1}: <b>${esc(st.name)}</b>`;
+    vis=`<div class="stseg" aria-hidden="true">${p.stages.map((x,i)=>{const sts=ts.filter(t=>stageOf(p,t)===x.name);const done=sts.length&&sts.every(t=>t.done);return `<i class="${done?"done":i===ci?"now":""}" title="${esc(x.name)}"></i>`;}).join("")}</div>`;}
+  return `<button class="prow" data-proj="${p.id}"><div class="row between" style="gap:8px"><b>${esc(p.name)}</b><span class="tag">${esc(timing(p))}</span></div><span class="small muted">${info}</span>${vis}<span class="small muted">${pr.done} of ${pr.total} tasks done${od?` · <b style="color:var(--ember)">${od} overdue</b>`:""}</span></button>`;}
+function vArea(){
+  const a=areaOf(route.id);if(!a){back();return"";}
+  const tab=route.tab==="team"?"team":"tasks";
+  const all=S.projects.filter(p=>p.areaId===a.id);const ps=all.filter(p=>!p.closed);const closed=all.filter(p=>p.closed);
+  const ppl=S.people.filter(p=>inArea(p,a.id));const lk=lookOf(a);const loose=looseInArea(a.id);
+  const notes=S.notes.filter(n=>n.areaId===a.id).sort((x,y)=>(y.pinned?1:0)-(x.pinned?1:0));
+  const closedH=closed.length?`<button class="link small" data-showclosed style="align-self:flex-start">${route.showClosed?"Hide":"Show"} closed · ${closed.length}</button>${route.showClosed?closed.map(p=>`<button class="prow" data-proj="${p.id}"><b class="muted">${esc(p.name)}</b><span class="small muted">Closed${p.closedOn?" "+short(p.closedOn):""}</span></button>`).join(""):""}`:"";
+  const projH=ps.length||closed.length?secBox(`Projects · ${ps.length}`,`<div>${ps.map(projRow).join("")}</div>${closedH}`,`<button class="link small" data-go="newProject" data-area="${a.id}">+ New project</button>`):"";
+  const looseH=loose.length?secBox(`Loose · ${loose.length}`,looseBody(a.id)):"";
+  const notesH=notes.length?secBox(`Notes · ${notes.length}`,`<div class="stack" style="gap:6px">${notes.map(n=>`<div class="notecard" data-editnote="${n.id}" role="button" tabindex="0" style="cursor:pointer"><b>${n.pinned?"📌 ":""}${esc(n.title)}</b>${n.body?`<div class="small">${esc(n.body)}</div>`:""}</div>`).join("")}</div>`,`<button class="link small" data-newnotea="${a.id}">+ Note</button>`):"";
+  const btns=(!projH||!notesH)?`<div class="areabtns">${projH?"":`<button class="btn small soft" data-go="newProject" data-area="${a.id}">+ New project</button>`}${notesH?"":`<button class="btn small soft" data-newnotea="${a.id}">+ Note</button>`}</div>`:"";
+  const tabs=`<div class="tabs" role="tablist" style="margin:14px 0">${[["tasks","Tasks"],["team","Team"+(ppl.length?" · "+ppl.length:"")]].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-atab="${k}">${l}</button>`).join("")}</div>`;
+  const head=`<button class="back" data-back>${I.back} Map</button>
+  <div class="row between" style="align-items:flex-start"><div class="row ahead" style="align-items:flex-start"><span class="plotwrap"><span class="plot" style="width:56px;height:56px;border-radius:16px">${BLD[a.icon].svg}</span>${fxHTML(lk)}</span><div><h2>${esc(a.name)}</h2>${pawsHTML(a)}<div style="margin-top:4px">${stateChip(a)}</div></div></div><button class="iconbtn" data-areaset="${a.id}" aria-label="Area settings">${I.gear}</button></div>`;
+  if(tab==="team")return head+tabs+`<div class="stack">${areaTeamHTML(a)}</div>`;
+  const right=looseH+notesH;
+  if(isTab()&&right&&projH)return head+tabs+`<div class="two" style="grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr)"><div class="stack">${projH}${btns}</div><div class="stack">${right}</div></div>`;
+  return head+tabs+`<div class="stack">${projH}${looseH}${notesH}${btns}</div>`;
+}
+const STC={moving:"#5aa66a",slipping:"#f3c24e",stalled:"#e2683c",idle:"#9a97a8"};
+function mateSVG(p){const hair=p.hair||["#3b2f2f","#5a3e2b","#2f2a40","#7a4b2a"][p.name.length%4];return `<svg viewBox="0 0 58 66" aria-hidden="true"><ellipse cx="29" cy="62" rx="17" ry="4" fill="rgba(47,42,64,.15)"/>${p.gender==="f"?`<path d="M14 26c0-12 30-12 30 0v20c-4 3-8 3-10 0H24c-2 3-6 3-10 0z" fill="${hair}"/>`:""}<path d="M12 62c0-14 7-22 17-22s17 8 17 22z" fill="${p.color||"#c9c2dc"}"/><circle cx="29" cy="26" r="14" fill="#f6d7b8"/><path d="M15 25c0-10 6-15 14-15s14 5 14 15c-3-5-8-7-14-7s-11 2-14 7z" fill="${hair}"/><circle cx="24" cy="28" r="1.8" fill="#2f2a40"/><circle cx="34" cy="28" r="1.8" fill="#2f2a40"/>${p.status==="stalled"?'<path d="M25 35q4-3 8 0" stroke="#2f2a40" stroke-width="1.6" fill="none" stroke-linecap="round"/>':'<path d="M25 33q4 3 8 0" stroke="#2f2a40" stroke-width="1.6" fill="none" stroke-linecap="round"/>'}${p.status==="idle"?'<text x="42" y="14" font-size="10" font-weight="700" fill="#8b7bd8" font-family="Fredoka,sans-serif">z</text>':""}</svg>`;}
+function roomHTML(a,ppl){
+  const n=ppl.length,r1=Math.min(n,3),r2=n-r1;const pos=ppl.map((_,i)=>i<r1?[(i+1)/(r1+1)*100,66]:[((i-r1)%3+1)/(Math.min(r2,3)+1)*100,97]);
+  const sel=route.mate&&ppl.find(p=>p.id===route.mate);
+  let mini="";
+  if(sel){const i=ppl.indexOf(sel);const [x]=pos[i%pos.length];const open=S.tasks.filter(t=>t.who===sel.id&&!t.done);const over=open.filter(t=>t.due&&daysFrom(t.due)<0);
+    mini=`<div class="mini" style="left:clamp(8px,calc(${x}% - 125px),calc(100% - 258px));top:8px" role="dialog" aria-label="${esc(sel.name)}"><button class="x" data-mate="" aria-label="Close">×</button><div class="row" style="gap:8px"><b>${esc(sel.name)}</b><span class="status s-${sel.status}">${sel.status[0].toUpperCase()+sel.status.slice(1)}</span><button class="link small" data-editperson="${sel.id}" style="margin-left:auto;margin-right:18px">Edit</button></div>${sel.desc?`<div class="small muted">${esc(sel.desc)}</div>`:""}
+    ${sel.said?`<div class="small">“${esc(sel.said)}”</div>`:""}${open.length?"":`<div class="small muted">Nothing assigned yet.</div>`}
+    <div class="small muted">Last update ${nice(sel.last).toLowerCase()} · ${open.length} open task${open.length===1?"":"s"}${over.length?` · <b style="color:var(--ember)">${over.length} overdue</b>`:""}</div>
+    ${open.slice(0,2).map(t=>`<div class="small" style="border-top:1px solid var(--line);padding-top:6px"><b>${esc(t.title)}</b><div class="muted">${t.due?"Due "+dueLbl(t.due):"No due date"}</div></div>`).join("")}
+    <div class="row" style="gap:6px"><button class="btn small soft" data-logupd="${sel.id}" style="flex:1;padding:8px 6px;white-space:nowrap">Log update</button><button class="btn small" data-hand="${sel.id}" style="flex:1;padding:8px 6px;white-space:nowrap">Hand a task</button></div></div>`;}
+  return `<div class="room" id="room"><div class="win" style="left:18px"></div><div class="win" style="right:18px"></div><div class="board">${esc(a.name)}<br>this week</div><div class="rug"></div><div class="desk" style="left:12%;width:24%;top:52%"></div><div class="desk" style="right:12%;width:24%;top:52%"></div>
+  ${ppl.map((p,i)=>{const [x,y]=pos[i%pos.length];return `<button class="mate" style="left:${x}%;top:${y}%" data-mate="${p.id}" aria-label="${esc(p.name)}, ${p.status}">${(()=>{const o=S.tasks.find(t=>t.who===p.id&&!t.done);return o?`<span class="say">${esc(o.title)}</span>`:`<span class="say muted">Free</span>`;})()}${mateSVG(p)}<b><span class="dot" style="background:${STC[p.status]}"></span>${esc(p.name)}</b></button>`;}).join("")}
+  ${mini}</div>`;
+}
+function handSheet(pid){const p=personOf(pid);const inProj=route.name==="project"?route.id:null;const ts=S.tasks.filter(t=>(inProj?t.projectId===inProj:(p.areas||[]).includes(t.areaId))&&!t.done&&t.who!==p.id);sheet(`<h3>Hand a task to ${esc(p.name)}</h3><p class="small muted">Pick one of the open tasks${inProj?" in this project":" in their areas"}.</p><div class="stack">${ts.map(t=>`<button class="card" style="text-align:left" data-ht="${t.id}"><b>${esc(t.title)}</b><div class="small muted">${t.projectId?esc(projOf(t.projectId)?.name):"Unorganised"}${t.who?" · now with "+esc(personOf(t.who)?.name):""}</div></button>`).join("")||`<div class="empty">No open tasks to hand over.</div>`}</div>`,el=>el.addEventListener("click",e=>{const x=e.target.closest("[data-ht]");if(!x)return;const t=S.tasks.find(y=>y.id===x.dataset.ht);t.who=p.id;t.touched=TODAY;(t.log=t.log||[]).push({date:TODAY,text:"Handed to "+p.name,by:null});if(p.status==="idle"){p.status="moving";p.doing=t.title;}closeSheet();render();toast("Handed to "+p.name);}));}
+function showPicker(sh){const nothing=!sh.fire&&!sh.grass&&!sh.cats;
+  return `<div class="showgrid" style="margin-top:6px">${[["cats","Cat visits","When it's thriving: 3 of 3 paw prints and nothing overdue. The default."],["grass","Overgrown grass","When nothing has been done here for a week."],["fire","Fire","When a task here is overdue."],["nothing","Nothing","No paw prints, no fire, no cats. No cat visits here either."]].map(([k,l,d])=>`<button class="showopt" data-shopt="${k}" aria-pressed="${k==="nothing"?nothing:!!sh[k]}"><b class="small">${l}</b><span class="small muted">${d}</span></button>`).join("")}</div>`;}
+function toggleShow(sh,k){if(k==="nothing"){sh.fire=false;sh.grass=false;sh.cats=false;}else sh[k]=!sh[k];}
+function areaSetSheet(aid){const a=areaOf(aid);let name=a.name,sh={...showOf(a)},team=!!a.team,delArm=false,archArm=false;
+  const cnt=()=>({p:S.projects.filter(p=>p.areaId===a.id).length,t:S.tasks.filter(t=>t.areaId===a.id).length,e:S.events.filter(e=>e.areaId===a.id).length,n:(S.notes||[]).filter(n=>n.areaId===a.id).length});
+  const draw=()=>{const c=cnt();return `<h3>${esc(a.name)} settings</h3>
+  <label class="field" style="margin-top:10px">Name<input type="text" id="as_n" value="${esc(name)}"></label>
+  <span class="eyebrow" style="display:block;margin-top:14px">What can appear on the map</span>${showPicker(sh)}
+  <div class="row between card" style="margin-top:14px"><div><b>Team view</b><div class="small muted">Track other people in this area</div></div><button class="toggle" id="ateam2" aria-pressed="${team}" aria-label="Team view"></button></div>
+  <button class="btn" id="asave" style="margin-top:14px">Save</button>
+  <button class="btn soft" id="aarch" style="margin-top:8px">${archArm?`Tap again: ${plural(S.tasks.filter(t=>t.areaId===a.id&&!t.done).length,"task")} still open. They stay in it, out of the way.`:"Archive this area"}</button>
+  <button class="btn soft" id="adel" style="margin-top:8px;${delArm?"background:var(--ember-soft);color:var(--ember);box-shadow:none":""}">${delArm?`Tap again: deletes ${plural(c.p,"project")}, ${plural(c.t,"task")}, ${plural(c.e,"event")} and ${plural(c.n,"note")}. People stay.`:"Delete this area"}</button>`;};
+  sheet(draw(),el=>el.addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;const ni=el.querySelector("#as_n");if(ni)name=ni.value;
+    if(x.id==="adel"){if(!delArm){delArm=true;el.innerHTML=draw();return;}const snap=JSON.stringify({areas:S.areas,projects:S.projects,tasks:S.tasks,people:S.people,events:S.events,notes:S.notes});
+      S.projects=S.projects.filter(p=>p.areaId!==a.id);S.tasks=S.tasks.filter(t=>t.areaId!==a.id);S.people.forEach(p=>p.areas=(p.areas||[]).filter(i=>i!==a.id));S.events=S.events.filter(ev=>ev.areaId!==a.id);S.notes=(S.notes||[]).filter(n=>n.areaId!==a.id);S.areas=S.areas.filter(y=>y!==a);
+      closeSheet();stack.length=0;route={name:"map"};render();toast(a.name+" deleted","Undo",()=>{Object.assign(S,JSON.parse(snap));render();});return;}
+    if(x.dataset.shopt){toggleShow(sh,x.dataset.shopt);el.innerHTML=draw();return;}
+    if(x.id==="aarch"){const open=S.tasks.filter(t=>t.areaId===a.id&&!t.done).length;if(open&&!archArm){archArm=true;el.innerHTML=draw();return;}a.archived=true;a.archivedOn=TODAY;closeSheet();stack.length=0;route={name:"map"};render();toast(a.name+" archived. Bring it back from the Map.","Undo",()=>{a.archived=false;delete a.archivedOn;render();});return;}
+    if(x.id==="ateam2"){team=!team;x.setAttribute("aria-pressed",String(team));}
+    if(x.id==="asave"){a.name=name.trim()||a.name;a.show={...sh};a.team=team;closeSheet();render();toast("Saved");}}));}
+/* new area */
+let draftArea=null;
+function vNewArea(){
+  if(!draftArea)draftArea={name:"New area",icon:"campsite",check:"weekly",look:"gentle",team:false,show:{cats:true,grass:false,fire:false}};
+  return `<button class="back" data-back>${I.back} Map</button><span class="eyebrow">New area</span>
+  <div class="stack" style="margin-top:8px">
+  <div class="titleedit"><input type="text" id="aname" value="${esc(draftArea.name)}" aria-label="Area name"><span style="color:var(--ink-soft)">${I.pencil.replace("<svg",'<svg width="20" height="20"')}</span></div>
+  <span class="eyebrow">Choose icon</span>
+  <div class="icongrid">${Object.entries(BLD).filter(([k])=>k!=="house"&&k!=="collector"&&k!=="people").map(([k,v])=>`<button class="iconpick" data-icon="${k}" aria-pressed="${draftArea.icon===k}">${v.svg}${v.label}</button>`).join("")}</div>
+  <span class="eyebrow">What can appear on the map</span>${showPicker(draftArea.show)}
+  <button class="btn" id="buildarea">Build it</button></div>`;
+}
+
+/* ================= PROJECTS ================= */
+let draftProj=null;
+const TYPES={
+  deliverable:{d:"Something you hand over or finish",e:"e.g. a website, a report, merch",stages:["Plan","Make","Launch"],starter:{Plan:["Decide what it includes"],Make:["First draft"],Launch:["Share it"]},goal:"What are you handing over?",sugg:["The site is live","Report sent to the board","50 shirts delivered"]},
+  event:{d:"Something that happens on a day",e:"e.g. a welcome night, a camp",stages:["Before","On the day","After"],starter:{"Before":["Book the venue","Send invitations"],"On the day":["Set up and run sheet"],"After":["Thank-yous and debrief"]},goal:"How will you know it went well?",sugg:["30 people come","Everyone leaves with a contact","It ends on time"]},
+  repeating:{d:"The same job, round after round",e:"e.g. weekly slides, a shop check-in",stages:["This round"],starter:{"This round":["Collect inputs","Do it","Send it"]},goal:"What does a good round look like?",sugg:["Done before the deadline","Nobody had to chase me"]}
+};
+const CADENCES=["Every week","Every 2 weeks","Every month","On dates I pick"];
+function starterFor(d){if(d.starter)return d.starter;const T=TYPES[d.type];d.starter=JSON.parse(JSON.stringify(T.starter));d.stages=[...T.stages];return d.starter;}
+function vNewProject(){
+  if(!draftProj||draftProj.v!==9)draftProj={v:9,kind:null,name:"",desc:"",target:"",start:TODAY,end:rel(27),dur:4,unit:"weeks",forEvent:false,eventId:null,day:rel(14),time:"",cadence:"Every week",stages:["","",""],team:false,members:[]};
+  const d=draftProj;const an=esc(areaOf(route.area)?.name||"Area");
+  const kinds=[["deliverable","Something to finish","Move house, FYP, a presentation"],["meeting","A meeting","Team meeting, cell group, 1:1s, a one-off planning meeting"],["pipeline","Things to track","Job applications, print orders"]];
+  const q=`<span class="small" style="font-weight:800">What is this?</span><div class="stack" style="gap:8px">${kinds.map(([k,l,e])=>`<button class="typecard" data-pkind2="${k}" aria-pressed="${d.kind===k}"><b>${l}</b><span class="small muted">${e}</span></button>`).join("")}</div><div class="small muted">A bit of everything? Pick what you're mainly tracking.</div>`;
+  const durRow=`<div class="row" style="align-items:flex-end"><label class="field" style="flex:1">Start<input type="date" id="pstart" value="${d.start}"></label><label class="field" style="flex:1.1">Duration<span class="row" style="gap:6px"><input type="number" id="pdur" min="1" step="1" value="${d.dur}" style="width:76px"><select id="punit" aria-label="Duration unit">${["days","weeks","months"].map(u=>`<option ${d.unit===u?"selected":""}>${u}</option>`).join("")}</select></span></label><label class="field" style="flex:1">End<input type="date" id="pend" value="${d.end}"></label></div>`;
+  const LE=d.eventId?S.events.find(e=>e.id===d.eventId):null;
+  const linked=LE?`<div class="linkbox row between"><span class="small"><b>Linked to ${esc(LE.title)}</b><span class="muted" style="display:block">${esc(repLabel(LE))}${LE.time?" · "+fmtTime(LE.time):""} · next ${nice(nextOcc(LE))}. Its date and time come from your calendar.</span></span><button class="link small" data-plink="">Unlink</button></div>`:"";
+  const pick=(evs,lbl)=>evs.length?`<div class="card stack" style="gap:6px"><span class="small" style="font-weight:800">${lbl}</span><div class="row wrap" style="gap:6px">${evs.map(e=>`<button class="chip" data-plink="${e.id}" style="padding:7px 11px">${esc(e.title)} · ${e.repeat==="none"?short(nextOcc(e)):esc(repLabel(e))}</button>`).join("")}</div></div>`:"";
+  let body="";
+  if(d.kind==="deliverable"){
+    body=`<button class="flagrow" data-pforev aria-pressed="${d.forEvent}"><span><b>It's for an event</b><span class="small muted" style="display:block">e.g. a booth, a wedding, an exam. The end date follows the event, and it counts down.</span></span><span class="toggle" aria-hidden="true" aria-pressed="${d.forEvent}"></span></button>`
+      +(d.forEvent?(linked||pick(S.events.filter(e=>e.repeat==="none"&&nextOcc(e)),"Already in your calendar? Link it, or set a new day below.")+`<div class="row wrap"><label class="field" style="flex:1 1 140px">Start<input type="date" id="pstart" value="${d.start}"></label><label class="field" style="flex:1 1 140px">The day<input type="date" id="pday" value="${d.day}"></label><label class="field" style="flex:.8">Time (optional)<input type="time" id="ptime" value="${d.time}"></label></div>`):durRow)
+      +`<div class="small muted">No stages to set up. Add them later if it's a long one.</div>`;
+  }else if(d.kind==="meeting"){
+    body=(linked||pick(S.events.filter(e=>nextOcc(e)),"Already in your calendar? Link it, or set it up below.")+`<div class="row"><label class="field" style="flex:1">${d.cadence==="Doesn't repeat"?"The day":"Next one"}<input type="date" id="pday" value="${d.day}"></label><label class="field" style="flex:.8">Time<input type="time" id="ptime" value="${d.time}"></label></div><span class="field" style="gap:6px"><span>Repeats</span><span class="row wrap">${["Doesn't repeat","Every week","Every 2 weeks","Every month"].map(c=>`<button class="chip ${d.cadence===c?"on":""}" data-pcad="${esc(c)}" style="padding:8px 12px">${c}</button>`).join("")}</span></span>${d.cadence!=="Doesn't repeat"?`<label class="field">Repeats until <span class="muted" style="font-weight:600">(optional)</span><input type="date" id="puntil" value="${d.until||""}" min="${d.day||TODAY}"></label>`:""}`)
+      +`<div class="card small"><b>Every meeting has a Before, During and After.</b><div class="muted">Before: the agenda and prep. During: your notes. After: action items, which carry over until they're done.</div></div>`;
+  }else if(d.kind==="pipeline"){
+    const ph=["e.g. Applied","e.g. Interview","e.g. Offer"];
+    body=`<div class="card stack" style="gap:8px"><div><span class="eyebrow">Steps</span><div class="small muted">Each thing you track is a card that moves across these steps.</div></div>
+    ${d.stages.map((n,i)=>`<div class="row" style="gap:6px"><input type="text" data-stn="${i}" value="${esc(n)}" placeholder="${ph[i]||"Step "+(i+1)}" aria-label="Step ${i+1}"><button class="iconbtn" data-rmstg="${i}" aria-label="Remove step" style="width:36px;height:36px;flex:none">×</button></div>`).join("")}
+    <button class="link small" id="addstg" style="align-self:flex-start">+ Add a step</button></div>`;
+  }
+  return `<button class="back" data-back>${I.back} ${an}</button><span class="eyebrow">New project in ${an}</span><h2 style="margin-bottom:12px">New project</h2>
+  <div class="stack">${q}
+  ${d.kind?`<label class="field">Project name<input type="text" id="pname" value="${esc(d.name)}" placeholder="${{deliverable:"e.g. Merch",meeting:"e.g. Tuesday team meeting",pipeline:"e.g. Job search"}[d.kind]}"></label>
+  <label class="field"><span>Description <span class="muted" style="font-weight:600">(optional)</span></span><input type="text" id="pdesc" value="${esc(d.desc)}" placeholder="What is this project about?"></label>
+  <label class="field"><span>Goal <span class="muted" style="font-weight:600">(optional)</span></span><input type="text" id="ptarget" value="${esc(d.target)}" placeholder="What does done look like?"></label>
+  ${body}
+  <button class="flagrow" data-pteam aria-pressed="${!!d.team}"><span><b>Other people work on this with me</b><span class="small muted" style="display:block">Adds a team radar to the project</span></span><span class="toggle" aria-hidden="true" aria-pressed="${!!d.team}"></span></button>
+  ${d.team?`<div class="card stack" style="gap:8px"><span class="small" style="font-weight:800">Who's on it</span><div class="row wrap" style="gap:6px">${S.people.map(x=>`<button class="chip ${d.members.includes(x.id)?"on":""}" data-pmem="${x.id}" style="padding:8px 12px">${esc(x.name)}</button>`).join("")||`<span class="small muted">Your People list is empty.</span>`}</div><div class="row" style="gap:6px"><input type="text" id="pnewp" placeholder="Someone new? Type their name"><button class="btn small soft" id="paddp">Add</button></div></div>`:""}
+  <button class="btn" id="startproj">Create project</button>`:""}</div>`;
+}
+let calMonth=null;
+const STAGECOL=["#8b7bd8","#5aa66a","#e2a92a","#4f8fbf","#e5683a","#c39bd3","#9aa5b8"];
+const stageCol=(p,name)=>p.noStages?"#8b7bd8":STAGECOL[Math.max(0,p.stages.findIndex(s=>s.name===name))%STAGECOL.length];
+function stageOn(p,ds){if(p.noStages||p.type==="pipeline"||p.type==="repeating")return null;const t=parse(ds);return p.stages.find(s=>parse(s.start)<=t&&t<=parse(s.end))||null;}
+function projEnd(p){if(p.type==="pipeline")return null;return p.due||(p.stages.length?p.stages.map(s=>s.end).sort().pop():null);}
+function calHTML(p,ptasks){
+  if(!calMonth){const d=new Date(T0);calMonth=[d.getFullYear(),d.getMonth()];}
+  const [cy,cm]=calMonth;const first=new Date(cy,cm,1);const startOff=(first.getDay()+6)%7;const gridStart=first.getTime()-startOff*DAY;
+  const cells=[...Array(42)].map((_,i)=>dstr(gridStart+i*DAY));const pe=projEnd(p);
+  return `<div class="card stack"><div class="row between"><b>${MON[cm]} ${cy}</b><div class="row"><button class="iconbtn" data-cal="-1" aria-label="Previous month" style="width:34px;height:34px">${I.back}</button><button class="iconbtn" data-cal="1" aria-label="Next month" style="width:34px;height:34px;transform:scaleX(-1)">${I.back}</button></div></div>
+  <div class="cal">${["M","T","W","T","F","S","S"].map(x=>`<div class="dow">${x}</div>`).join("")}${cells.map(ds=>{const ts=ptasks.filter(t=>t.date===ds);const dd=new Date(parse(ds));const st=stageOn(p,ds);const inProj=p.noStages&&p.start&&ds>=p.start&&(!pe||ds<=pe);const bg=st?stageCol(p,st.name)+"38":inProj?"#8b7bd826":"";
+    const ev=eventsOn(ds).length,oth=S.tasks.filter(t=>t.date===ds&&t.projectId!==p.id).length;
+    const icons=ts.slice(0,3).map(t=>`<span class="ci ${t.done?"done":""}" style="--c:${stageCol(p,stageOf(p,t))}" title="${esc(t.title)}"></span>`).join("")+(ts.length>3?`<span class="cmore">+${ts.length-3}</span>`:"")+(ev?`<span class="ce" title="${ev} event${ev===1?"":"s"}"></span>`:"")+(oth?`<span class="co" title="${oth} task${oth===1?"":"s"} from other projects"></span>`:"");
+    return `<div class="day ${dd.getMonth()!==cm?"out":""} ${ds===TODAY?"today":""} ${pe===ds||(p.type==="event"&&p.due===ds)?"due":""} ${flashDay===ds?"flash":""}" data-day="${ds}" aria-label="${nice(ds)}: ${ts.length} task${ts.length===1?"":"s"} here${ev?", "+ev+" events":""}${oth?", "+oth+" other tasks":""}" style="${bg?"background:"+bg:""}">${dd.getDate()}${icons?`<span class="icons">${icons}</span>`:""}</div>`;}).join("")}</div>
+  <div class="calkey"><span><span class="ci" style="--c:var(--lav)"></span>Task in this project</span><span><span class="ci done" style="--c:var(--leaf)"></span>Done</span><span><span class="ce"></span>Event</span><span><span class="co"></span>Task from another project</span>${p.noStages||p.type==="pipeline"||p.type==="repeating"?"":p.stages.map(x=>`<span><i class="swatch" style="background:${stageCol(p,x.name)};margin:0"></i>${esc(x.name)}</span>`).join("")}</div>
+  <div class="small muted">Shaded days show ${p.noStages?"the project":"which stage you're in"}, and task boxes take their stage's colour. The orange outline is ${p.type==="event"?"the day itself":"the project end"}. Tap a day to see everything on it, or drag a task onto it.</div></div>`;
+}
+function ganttHTML(p){
+  const st=currentStage(p);const ps=parse(p.start||p.stages[0]?.start||TODAY);const peS=projEnd(p);const pe=peS?parse(peS):ps+27*DAY;
+  const starts=[ps,...(p.noStages?[]:p.stages.map(x=>parse(x.start)))],ends=[pe,...(p.noStages?[]:p.stages.map(x=>parse(x.end)))];
+  const s0=Math.min(...starts),s1=Math.max(...ends);const span=Math.max(DAY,s1-s0+DAY);const tp=Math.max(0,Math.min(100,(T0-s0)/span*100));
+  const bar=(a,b,col,now)=>{const l=(a-s0)/span*100,w=Math.max(2,(b-a+DAY)/span*100);return `<div class="gbar" style="left:${l}%;width:${Math.min(100-l,w)}%;background:${col};opacity:1;${now?"box-shadow:0 0 0 2px var(--ink)":""}"></div>`;};
+  const days=Math.round((pe-ps)/DAY)+1;const len=p.due?(days>=14?Math.round(days/7)+" weeks":days+" days"):"no end date";
+  return `<div class="card stack"><div class="row between"><span class="eyebrow">Timeline</span><button class="btn small soft" data-editstages="${p.id}">${I.pencil.replace("<svg",'<svg width="14" height="14" style="vertical-align:-2px"')} Edit stages</button></div>
+  <div class="gantt"><div class="grow"><span>Whole project</span><div class="gtrack">${bar(ps,pe,"#cfc7e2")}<div class="gtoday" style="left:${tp}%"></div></div></div>${p.noStages?"":p.stages.map(x=>`<div class="grow"><span>${esc(x.name)}</span><div class="gtrack">${bar(parse(x.start),parse(x.end),stageCol(p,x.name),x===st)}<div class="gtoday" style="left:${tp}%"></div></div></div>`).join("")}</div>
+  <div class="small muted">${short(dstr(ps))} to ${p.due?short(p.due):"open"} · ${len}. The thin line is today.${p.noStages?" This project doesn't have stages.":""}</div></div>`;
+}
+function projTaskRow(t,p){const who=personOf(t.who);const last=(t.log||[]).filter(l=>!/^Handed to |^Taken back$/.test(l.text)).slice(-1)[0];
+  const meta=[t.due?"Due "+dueLbl(t.due):"",who?who.name:""].filter(Boolean).join(" · ");
+  return `<div class="task ptask ${flashTask===t.id?"flash":""}" data-ptask="${t.id}" data-dragtask="${t.id}" style="align-items:center"><button class="check ${t.done?"done":""}" data-toggle="${t.id}" aria-label="Mark ${esc(t.title)} ${t.done?"not done":"done"}"></button><div class="t" data-edittask="${t.id}" role="button" tabindex="0" style="cursor:pointer"><b>${p.type==="repeating"&&t.every?'<span title="Comes back every round" style="color:var(--lav-deep)">↻ </span>':""}${esc(t.title)}</b>${meta?`<span class="small muted">${esc(meta)}</span>`:""}${last?`<span class="latest">↳ ${last.by?esc(last.by)+": ":""}${esc(last.text)}</span>`:""}</div>${who?`<span class="who" title="With ${esc(who.name)}">${mateSVG(who)}</span>`:""}${dateBtn(t)}${bellBtn(t)}</div>`;}
+function stageCard(p,x,ptasks){const ts=ptasks.filter(t=>stageOf(p,t)===x.name);
+  return `<div class="card" data-dropstage="${esc(x.name)}"><div class="row between"><b>${p.noStages?"Tasks":`<i class="swatch" style="background:${stageCol(p,x.name)}"></i>${esc(x.name)}`}</b><span class="small muted">${p.noStages||p.type==="repeating"?"":nice(x.start)+" – "+nice(x.end)}</span></div>${ts.map(t=>projTaskRow(t,p)).join("")||`<div class="small muted" style="padding:8px 0">No tasks${p.noStages?" yet":" in this stage. Drag one here"}.</div>`}<button class="link small" data-addtaskp="${p.id}" data-stage="${esc(x.name)}">+ Add task</button></div>`;}
+function projHealth(p){
+  const ts=S.tasks.filter(t=>t.projectId===p.id);const open=ts.filter(t=>!t.done);const overdue=open.filter(t=>t.due&&daysFrom(t.due)<0);
+  const last=ts.map(t=>t.touched).filter(Boolean).sort().pop();const quiet=last?-daysFrom(last):99;const bad=[],good=[];let score=0;let pace=null;
+  if(overdue.length){bad.push(plural(overdue.length,"task")+" overdue");score+=overdue.length>2?2:1;}
+  const pe=projEnd(p);
+  if(p.type!=="repeating"&&p.start&&p.due&&pe){const total=parse(pe)-parse(p.start)+DAY;const el=Math.min(total,Math.max(0,T0-parse(p.start)+DAY));const tp=Math.round(el/total*100);const dp=ts.length?Math.round((ts.length-open.length)/ts.length*100):0;pace={tp,dp};
+    if(tp-dp>30){bad.push(`${tp}% of the time has gone but only ${dp}% of tasks are done`);score+=2;}else if(tp-dp>15){bad.push(`A bit behind: ${tp}% of the time gone, ${dp}% of tasks done`);score+=1;}else good.push(`On pace: ${tp}% of the time gone, ${dp}% of tasks done`);}
+  if(quiet>=14){bad.push(`Nothing has moved for ${quiet} days`);score+=2;}else if(quiet>=7){bad.push(`Nothing has moved for ${quiet} days`);score+=1;}else good.push(quiet===0?"Something moved today":`Last movement ${quiet} day${quiet===1?"":"s"} ago`);
+  const stalled=(p.people||[]).map(personOf).filter(x=>x&&x.status==="stalled");if(stalled.length){bad.push(stalled.map(x=>x.name).join(", ")+" stalled");score+=1;}
+  if(!overdue.length)good.push("Nothing overdue");
+  const level=score>=3?"off":score>=1?"risk":"ok";return {level,label:{ok:"On track",risk:"At risk",off:"Off track"}[level],col:{ok:"var(--leaf)",risk:"var(--sun-deep)",off:"var(--ember)"}[level],bad,good,pace};}
+function daySheet(ds,pid){const p=projOf(pid);const mine=S.tasks.filter(t=>t.projectId===pid&&t.date===ds);const others=S.tasks.filter(t=>t.projectId!==pid&&t.date===ds);const evs=eventsOn(ds);
+  const cds=countdowns().filter(c=>c.ds>=ds);const unsched=S.tasks.filter(t=>t.projectId===pid&&!t.date&&!t.done);const st=stageOn(p,ds);
+  const row=(t,showProj)=>`<div class="task" style="align-items:center"><button class="check ${t.done?"done":""}" data-toggle="${t.id}" aria-label="Mark ${esc(t.title)} done"></button><div class="t" data-edittask="${t.id}" role="button" tabindex="0" style="cursor:pointer"><b>${esc(t.title)}</b><span class="small muted">${esc([showProj?(projOf(t.projectId)?.name||"No project"):"",areaName(t.areaId)].filter(Boolean).join(" · "))}</span></div></div>`;
+  const sec=(title,body)=>`<div><span class="eyebrow">${title}</span><div style="margin-top:4px">${body}</div></div>`;
+  sheet(`<span class="eyebrow">${esc(p.name)}</span><h3 style="margin:2px 0 4px">${nice(ds)}</h3>${st?`<div class="small"><i class="swatch" style="background:${stageCol(p,st.name)}"></i>${esc(st.name)} stage</div>`:""}
+  <div class="stack" style="gap:14px;margin-top:12px">
+  ${sec("This project",mine.map(t=>row(t,false)).join("")||`<div class="small muted">Nothing from this project yet.</div>`)}
+  ${unsched.length?sec("Schedule one here",`<div class="row wrap" style="gap:6px">${unsched.map(t=>`<button class="chip" data-dsched="${t.id}|${ds}" style="padding:7px 11px">+ ${esc(t.title)}</button>`).join("")}</div>`):""}
+  ${sec("Other tasks that day",others.map(t=>row(t,true)).join("")||`<div class="small muted">Nothing else scheduled.</div>`)}
+  ${sec("Events",evs.map(e=>`<div class="evrow" data-occ="${e.id}|${ds}" role="button" tabindex="0" style="cursor:pointer"><b style="min-width:60px">${e.time?fmtTime(e.time):"All day"}</b><div class="t">${esc(e.title)}</div><span class="tag" style="background:rgba(255,255,255,.18);color:#fff">${esc(areaName(e.areaId))}</span></div>`).join("")||`<div class="small muted">No events.</div>`)}
+  ${cds.length?sec("Counting down from this day",`<div>${cds.map(c=>{const n=daysFrom(c.ds)-daysFrom(ds);return `<span class="cdb"><b>${n===0?"Today":n}</b>${n===0?"":(n===1?"day":"days")+" · "}${esc(c.e.title)}</span>`;}).join("")}</div>`):""}
+  </div>`);}
+function vProject(){
+  const p=projOf(route.id);if(!p){back();return"";}
+  let view=route.view||"tasks";if(view==="master"||view==="scheduler")view="tasks";if(view==="history")view="status";
+  const pr=projProgress(p);const st=currentStage(p);
+  const ptasks=S.tasks.filter(t=>t.projectId===p.id);
+  const stagesHTML=()=>`<div class="stack">${p.stages.map(x=>stageCard(p,x,ptasks)).join("")}</div>`;
+  const over=p.type!=="repeating"&&p.type!=="pipeline"&&p.due&&daysFrom(p.due)<0&&!p.closed?`<div class="card row between" style="margin-top:10px;background:#fff8e1;border-color:#f0d58a"><span class="small"><b>${p.type==="event"?"The day has passed.":"The end date has passed."}</b> Close it when the last tasks are done.</span><button class="btn small" data-closeproj>Close project</button></div>`:"";
+  const next=ptasks.find(t=>!t.done);
+  // header summary: stages, duration, tasks done, stage strip
+  const ps=parse(p.start||p.stages[0]?.start||TODAY);const peS=projEnd(p);const pe=peS?parse(peS):null;
+  const days=pe?Math.round((pe-ps)/DAY)+1:null;const dur=pe&&p.due&&p.type!=="repeating"?`${short(dstr(ps))} – ${short(peS)} (${days>=14?Math.round(days/7)+" weeks":days+" days"})`:p.type==="repeating"?esc(p.cadence||"Repeats"):`From ${short(dstr(ps))}, no end date`;
+  const kd=projKind(p);const facts=kd==="pipeline"?[plural(p.stages.length,"step"),`${pr.total-pr.done} in progress`,`${pr.done} finished`].join(" · "):kd==="meeting"?["Before · During · After",esc(p.cadence||"Repeats"),(p.cadence==="Doesn't repeat"?"on ":"next ")+nice(p.roundEnd).toLowerCase()].join(" · "):[p.noStages?"No stages":plural(p.stages.length,"stage"),dur,`${pr.done} of ${pr.total} tasks done`].join(" · ");
+  let strip="";
+  if(!p.noStages&&kd==="deliverable"){const s0=Math.min(ps,...p.stages.map(x=>parse(x.start))),s1=Math.max(pe||ps,...p.stages.map(x=>parse(x.end)));const span=Math.max(DAY,s1-s0+DAY);const tp=Math.max(0,Math.min(100,(T0-s0)/span*100));
+    strip=`<div class="strip" aria-label="Stages over time">${p.stages.map(x=>{const l=(parse(x.start)-s0)/span*100,w=Math.max(2,(parse(x.end)-parse(x.start)+DAY)/span*100);return `<div class="seg" style="left:${l}%;width:${Math.min(100-l,w)}%;background:${stageCol(p,x.name)}" title="${esc(x.name)}: ${short(x.start)} – ${short(x.end)}">${esc(x.name)}</div>`;}).join("")}<div class="now" style="left:${tp}%" title="Today"></div></div>`;}
+  const header=`<button class="back" data-back>${I.back} ${esc(areaOf(p.areaId)?.name)}</button>
+  <div class="row between"><span class="tag">${esc(timing(p))}${p.closed?" · closed":""}</span><div class="row" style="gap:10px">${kd==="deliverable"&&!p.noStages?`<span class="small muted">${p.type==="event"?"In":"Stage"}: <b>${esc(st.name)}</b></span>`:""}<button class="iconbtn" data-projset="${p.id}" aria-label="Project settings">${I.gear}</button></div></div>
+  <h2 style="margin:6px 0 2px">${esc(p.name)}</h2>${p.desc?`<div class="small">${esc(p.desc)}</div>`:""}${p.target?`<div class="small muted">Goal: ${esc(p.target)}</div>`:""}
+  <div class="row between" style="margin-top:8px;gap:10px"><span class="small"><b>${esc(facts)}</b></span>${kd==="meeting"||p.closed?"":`<button class="link small" data-editstages="${p.id}">${kd==="pipeline"?"Edit steps":p.noStages?"Add stages":"Edit stages"}</button>`}</div>
+  ${projEventsRow(p)}${strip}${kd==="pipeline"?"":`<div class="bar" style="margin:8px 0 0"><i style="width:${pr.pct}%"></i></div>`}${over}
+  <div class="tabs" role="tablist" style="margin:14px 0">${[["tasks","Tasks"],["team","Team"],["status","Status"]].map(([k,l])=>`<button role="tab" aria-selected="${view===k}" data-pview="${k}">${l}${k==="team"&&(p.people||[]).length?" · "+p.people.length:""}</button>`).join("")}</div>`;
+  const sideTasks=()=>{let top="";
+    if(p.type==="event"){top=`<div class="card bigcd"><div class="n">${Math.max(0,daysFrom(p.due))}<small>days</small></div><div><b>${nice(p.due)}${p.time?" · "+fmtTime(p.time):""}</b><div class="small" style="margin-top:4px">${p.noStages?"":`You're in <b>${esc(st.name)}</b>.`}</div></div></div>`;}
+    else if(p.type==="repeating"){const d=ptasks.filter(t=>t.done).length;const word=p.eventId?"meeting":"round";const last=(p.rounds||[])[0];const pend=pendingMeets(p);const md=pend.length?pend[pend.length-1]:p.roundEnd;top=`<div class="card stack"><div class="row between"><div><span class="eyebrow">This ${word}</span><h3>${p.eventDate?nice(md)+(p.time?" · "+fmtTime(p.time):""):"Ends "+nice(md)}</h3></div><span class="tag">${esc(p.cadence)}</span></div>
+      ${pend.length&&!p.closed?`<div class="speech">${secCat()}<div class="bubble small">The meeting on ${nice(md)} is still open. Close it so its notes and carried-over items are saved. If it's never closed, it's logged as skipped.</div></div>`:""}
+      ${last&&last.carried.length?`<div class="small"><b>Carried over from ${short(last.date)}:</b> ${last.carried.map(esc).join(", ")}</div>`:""}
+      <label class="field">Notes for this ${word}<textarea class="notes" id="roundnotes" placeholder="${p.eventId?"What was discussed, what was decided, who's doing what":"What happened this round"}">${esc(p.curNotes||"")}</textarea></label>
+      <div class="small muted">${d} of ${ptasks.length} done. Tasks marked ↻ come back every ${word}; the rest are one-off action items that carry over until done.</div>
+      ${p.closed?"":`<div class="row" style="gap:8px"><button class="btn small" data-closeround>Close this ${word}</button>${pend.length?`<button class="btn small soft" data-skipmeet>It didn't happen</button>`:""}</div>`}</div>`;top+=`<div style="display:none">`;}
+    if(false){const d=0;top=`<div class="card stack"><div class="row between"><div><span class="eyebrow">This round</span><h3>${p.eventDate?"Next: "+nice(p.roundEnd)+(p.time?" · "+fmtTime(p.time):""):"Ends "+nice(p.roundEnd)}</h3></div><span class="tag">${esc(p.cadence)}</span></div><div class="bar"><i style="width:${ptasks.length?d/ptasks.length*100:0}%"></i></div><div class="small muted">${d} of ${ptasks.length} done. When the round ends, the same tasks come back.</div></div>`;}
+    if(top.endsWith(`<div style="display:none">`))top=top.slice(0,-`<div style="display:none">`.length);
+    return `<div class="stack">${top}${next?`<div class="card small"><span class="eyebrow">Next up</span><div style="margin-top:4px"><b>${esc(next.title)}</b>${next.date?" · "+nice(next.date).toLowerCase():" · no day yet"}</div></div>`:""}${calHTML(p,ptasks)}</div>`;};
+  const board=()=>`<div class="board">${p.stages.map(x=>{const cs=ptasks.filter(t=>!t.done&&stageOf(p,t)===x.name);return `<div class="bcol" data-dropstage="${esc(x.name)}"><div class="row between"><b class="small">${esc(x.name)}</b><span class="small muted">${cs.length}</span></div>${cs.map(t=>{const who=personOf(t.who);const od=t.due&&daysFrom(t.due)<0;return `<div class="pcard2" data-ptask="${t.id}" data-dragtask="${t.id}"><div class="row" style="gap:6px;align-items:flex-start"><button class="check" data-toggle="${t.id}" style="width:22px;height:22px" aria-label="Mark ${esc(t.title)} finished"></button><div data-edittask="${t.id}" role="button" tabindex="0" style="flex:1;min-width:0;cursor:pointer"><b class="small" style="display:block">${esc(t.title)}</b>${t.due?`<span class="small" style="${od?"color:var(--ember);font-weight:800":"color:var(--ink-soft)"}">Due ${dueLbl(t.due)}</span>`:""}</div></div><div class="row" style="justify-content:flex-end;gap:4px;margin-top:4px">${who?`<span class="who">${mateSVG(who)}</span>`:""}${dateBtn(t)}</div></div>`;}).join("")||`<div class="small muted" style="padding:6px 0">Drag a card here.</div>`}<button class="link small" data-addtaskp="${p.id}" data-stage="${esc(x.name)}" style="align-self:flex-start">+ Add card</button></div>`;}).join("")}</div>`;
+  if(kd==="pipeline"&&(!route.view||route.view==="tasks"))return header+`<div class="stack"><div class="small muted">Each card is one thing you're tracking. Drag it to the next step; tick it when it's finished.</div>${board()}${calHTML(p,ptasks)}</div>`;
+  const tasksView=()=>isTab()?`<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)"><div class="stack"><div class="small muted">Drag a task onto another stage, or onto a day in the calendar.</div>${stagesHTML()}</div>${sideTasks()}</div>`:stagesHTML()+`<div style="margin-top:12px">${sideTasks()}</div>`;
+  const team=()=>{const ppl=(p.people||[]).map(personOf).filter(Boolean);const others=S.people.filter(x=>!(p.people||[]).includes(x.id));
+    return `<div class="stack">${ppl.length?roomHTML({name:p.name},ppl):`<div class="empty">Nobody else on this project yet.</div>`}
+    <div class="card stack"><span class="eyebrow">On this project</span>${ppl.map(x=>{const open=ptasks.filter(t=>t.who===x.id&&!t.done);return `<div class="row between" style="border-top:1px solid var(--line);padding-top:8px;gap:10px"><div class="row" style="gap:8px;min-width:0"><div style="width:40px;flex:none">${mateSVG(x)}</div><div style="min-width:0"><b>${esc(x.name)}</b> <span class="status s-${x.status}">${x.status}</span><div class="small muted">${open.length?open.map(t=>esc(t.title)).join(", "):"Nothing assigned yet"}</div>${x.said?`<div class="small">“${esc(x.said)}”</div>`:""}</div></div><div class="row" style="gap:8px;flex:none"><button class="btn small soft" data-hand="${x.id}">Hand a task</button><button class="btn small soft" data-logupd="${x.id}">Log update</button><button class="link small" data-rmmember="${x.id}">Remove</button></div></div>`;}).join("")||`<div class="small muted">Add people from your People list.</div>`}
+    <div><span class="small" style="font-weight:800">Add from People</span><div class="row wrap" style="gap:6px;margin-top:6px">${others.map(x=>`<button class="chip" data-addmember="${x.id}" style="padding:8px 12px">+ ${esc(x.name)}</button>`).join("")}<button class="chip" data-newmember style="padding:8px 12px">+ New person</button></div></div></div></div>`;};
+  const status=()=>{
+    const ids=new Set(ptasks.map(t=>t.id));const doneWeek=(S.log||[]).filter(l=>ids.has(l.tid)&&parse(l.date)>=WEEKSTART).length;
+    const done=ptasks.filter(t=>t.done).length;const stagesDone=p.noStages?0:p.stages.filter(x=>{const ts=ptasks.filter(t=>stageOf(p,t)===x.name);return ts.length&&ts.every(t=>t.done);}).length;
+    const lastT=ptasks.filter(t=>t.touched).sort((a,b)=>a.touched.localeCompare(b.touched)).pop();const overdue=ptasks.filter(t=>!t.done&&t.due&&daysFrom(t.due)<0).length;
+    const daysIn=p.start?Math.max(0,-daysFrom(p.start)):0;const kept=(p.history||[]).filter(x=>x.done===x.total).length;
+    const hist=(S.phist||[]).filter(x=>x.pid===p.id).sort((a,b)=>b.date.localeCompare(a.date));
+    const stat=(n,l,warn)=>`<div class="stat"><div class="count" style="${warn?"color:var(--ember)":""}">${n}</div><div class="small muted">${l}</div></div>`;
+    return `<div class="${isTab()?"two":"stack"}"><div class="stack"><div class="pgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${stat(daysIn,"days since it started")}${stat(done+" / "+ptasks.length,"tasks done")}${stat(doneWeek,"done this week")}${p.noStages||kd!=="deliverable"?"":stat(stagesDone+" / "+p.stages.length,"stages finished")}${stat(overdue,"overdue now",overdue>0)}${stat(lastT?(lastT.touched===TODAY?"Today":-daysFrom(lastT.touched)+"d"):"–","since anything moved")}${p.type==="repeating"?stat(kept+" / "+(p.history||[]).length,"rounds kept on time"):""}</div>
+    ${kd==="pipeline"?`<div class="card"><span class="eyebrow">Finished items</span>${ptasks.filter(t=>t.done).map(t=>{const l=(S.log||[]).find(x=>x.tid===t.id);return `<div class="row between small" style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(t.title)}</b><span class="muted">${l?nice(l.date):""}</span></div>`;}).join("")||`<div class="small muted">Nothing finished yet.</div>`}</div>`:""}
+    ${p.type==="repeating"?`<div class="card rounds"><span class="eyebrow">Past meetings</span>${(p.rounds||[]).map((r,i)=>`<details class="rnd" ${i===0?"open":""}><summary><span>${nice(r.date)}${r.status==="skipped"?" · skipped":""}</span><span class="small muted">${r.done.length} done · ${r.carried.length} carried</span></summary>${r.notes?`<div class="small" style="margin-top:6px;white-space:pre-wrap">${esc(r.notes)}</div>`:`<div class="small muted" style="margin-top:6px">No notes.</div>`}${r.done.length?`<div class="small" style="margin-top:6px"><b>Done:</b> ${r.done.map(esc).join(", ")}</div>`:""}${r.carried.length?`<div class="small"><b>Carried over:</b> ${r.carried.map(esc).join(", ")}</div>`:""}${r.missed&&r.missed.length?`<div class="small muted">Missed: ${r.missed.map(esc).join(", ")}</div>`:""}</details>`).join("")||`<div class="small muted">Nothing closed yet.</div>`}</div>`:""}</div>
+    <div class="card"><span class="eyebrow">Log</span><div class="tline" style="margin-top:8px">${hist.map(x=>`<div class="ms auto"><small>${nice(x.date)}</small><b class="small">${esc(x.text)}</b></div>`).join("")||`<div class="small muted">Nothing yet.</div>`}</div></div></div>`;};
+  const body=view==="team"?team():view==="status"?status():tasksView();
+  return header+body;
+}
+
+/* ================= MAILBOX ================= */
+const BUCKETS=[["tasks","Task","box"],["notes","Note","note"],["events","Event","tie"],["trash","Trash","trash"]];
+const bucketName=k=>({tasks:"Tasks",notes:"Notes",events:"Events",trash:"Trash"}[k]);
+function ensureGuesses(){S.mail.forEach(m=>{if(m.guess===undefined)Object.assign(m,guess(m.text));});}
+function gpillHTML(m){
+  const bn={tasks:"box",notes:"note",events:"tie",trash:"trash"}[m.guess];
+  return `<button class="gpill ${m.guess==null?"none":""}" data-gpick="${m.id}" aria-label="Change where this card goes">${m.guess==null?`<b>?</b>`:I[bn]}<span>${m.guess==null?"No guess":esc(bucketName(m.guess))}${m.areaGuess&&m.guess!=="trash"&&m.guess!=null?" · "+esc(areaName(m.areaGuess)):""}</span></button>`;
+}
+function vMailbox(){
+  ensureGuesses();
+  const sortable=S.mail.some(m=>m.guess!=null);
+  const un=unorganised().length;
+  const head=`<div class="mailhead"><button class="back" data-back style="margin-bottom:0">${I.back} Home</button><div class="mhead"><div><span class="eyebrow">Mailbox</span><h2 style="white-space:nowrap">${S.mail.length?S.mail.length+" in the pile":"All sorted"}</h2></div><div class="row wrap" style="gap:6px;justify-content:flex-end">${sortable?`<button class="btn small" id="fileall">File all as guessed</button>`:""}<button class="btn small soft" data-go="taskbox">Task box${un?" · "+un:""}</button></div></div><span class="small muted">Swipe right to file a card as the cat guessed. Swipe left to choose yourself.</span></div>`;
+  const pile=`<div class="pile" id="pile">${S.mail.length?S.mail.map(m=>`<div class="swipe" data-swipe="${m.id}"><div class="reveal ok">${I.box} File it</div><div class="reveal alt">Change ${I.pencil}</div><div class="mcard" data-mail="${m.id}" tabindex="0"><div class="row between" style="gap:8px;align-items:flex-start"><b style="flex:1;min-width:0">${esc(m.text)}</b>${gpillHTML(m)}</div></div></div>`).join(""):`<div class="empty">Nothing in the pile. Type below.</div>`}</div>`;
+  const sortbar=`<div class="sortbar"><div class="boxes" style="padding:0">${BUCKETS.map(([k,l,ic])=>`<div class="box5" data-box="${k}">${I[ic]}${l}</div>`).join("")}</div><div class="row between"><span class="hint">Drag a card into a box to overrule the cat.</span>${sortable?`<button class="link small" id="fileall">File all as guessed</button>`:""}</div></div>`;
+  const composer=`<form class="composer" id="composer"><input type="text" id="mailin" placeholder="Type anything, sort it later" aria-label="New mailbox card" autocomplete="off"><button class="send" aria-label="Add to pile">+</button></form>`;
+  const tbox=open=>`<details class="tboxsec" id="tbox" ${open?"open":""}><summary><span>Task box${un?" · "+un:""} <span class="small muted" style="font-weight:600">· tasks with no area yet</span></span><span aria-hidden="true">▾</span></summary><div class="tbody">${taskboxBody()}</div></details>`;
+  return `<div class="mailview">${head}${pile}${composer}</div>`;
+}
+function guess(text){
+  const s=text.toLowerCase();let b="tasks";
+  if(/^(book|buy|call|pay|send|fix|reply|order|ask|email|make)\b/.test(s))b="tasks";
+  else if(/birthday|anniversary|appointment|dentist|doctor|wedding|\d ?(am|pm)|meeting at|concert/.test(s))b="events";
+  else if(/^idea|screenshot|font|remember|http|note/.test(s))b="notes";
+  const kw={cerc:/church|member|worship|service|christmas|rehearsal|romans|photo/,ruf:/ruf|campus|booth|tote|merch|sticker|team meeting|agenda/,passion:/keychain|print|petg|lamp|supplier|3d|app/,life:/bill|electricity|rent|insurance|job|cv|rug|sofa|anniversary|dinner/};
+  return {guess:b,areaGuess:null};
+}
+function parseWhen(text){
+  const s=text.toLowerCase();let date=null,time=null;
+  const days=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+  days.forEach((d,i)=>{if(s.includes(d)||s.includes(d.slice(0,3)+" ")){const off=(i-new Date(T0).getDay()+7)%7||7;date=rel(off);}});
+  if(/tomorrow/.test(s))date=rel(1);if(/today|tonight/.test(s))date=TODAY;
+  const m=s.match(/(\d{1,2})(?::(\d{2}))? ?(am|pm)/);if(m){let h=+m[1]%12;if(m[3]==="pm")h+=12;time=String(h).padStart(2,"0")+":"+(m[2]||"00");}
+  return {date,time};
+}
+function fileNow(m){
+  const bucket=m.guess;const a=m.areaGuess||null;
+  S.mail=S.mail.filter(x=>x.id!==m.id);
+  let created=null;
+  if(bucket==="tasks"){created={id:id("t"),title:m.text,areaId:a,projectId:null,due:null,date:null,done:false,touched:TODAY};S.tasks.push(created);}
+  if(bucket==="notes"){created={id:id("n"),title:m.text,body:"",areaId:a,pinned:false};S.notes.push(created);}
+  if(bucket==="events"){const w=parseWhen(m.text);created={id:id("e"),title:m.text,areaId:a,date:w.date||rel(7),time:w.time||"",end:w.time?addMin(w.time,60):"",repeat:"none",countdown:false};S.events.push(created);}
+  return created;
+}
+function fileWithUndo(m){
+  if(m.guess==null){cardMenu(m.id);return;}
+  if(m.guess==="events"&&!parseWhen(m.text).date){eventSheet({title:m.text,areaId:m.areaGuess||null,fromMail:m});return;}
+  const idx=S.mail.findIndex(x=>x.id===m.id);
+  const created=fileNow(m);if(!S.mail.length)S.react={text:"The Mailbox is all sorted. Nice and tidy!"};render();
+  const where=m.guess==="trash"?"Binned":"Filed to "+bucketName(m.guess)+(m.areaGuess?" · "+areaName(m.areaGuess):"");
+  toast(where,"Undo",()=>{
