@@ -1079,6 +1079,11 @@ body{padding:0!important;background:var(--paper)}
 html,body{overflow:hidden}
 .device,.device.tablet{padding-top:env(safe-area-inset-top,0px)}
 .device:not(.tablet) .view{padding-top:20px}
+/* iOS 26 blurs content under the status bar edge: keep a solid strip there and the header well clear of it */
+@supports (padding-top:env(safe-area-inset-top)){
+  body::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 6px);background:var(--paper);z-index:50;pointer-events:none}
+  .device:not(.tablet) .view{padding-top:calc(20px + min(28px,env(safe-area-inset-top,0px)))}
+}
 .device.tablet .view{padding-top:26px}
 .device.tablet .side{padding-top:20px}
 .tabbar{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 16px));padding-top:4px}
