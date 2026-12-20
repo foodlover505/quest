@@ -1186,6 +1186,13 @@ html,body{overflow:hidden}
 .gweek.g4{overflow:visible;border:0;border-radius:0}
 .g4 .wh:not(.gst){scroll-snap-align:start}
 .g4 .gst{position:sticky;left:0;z-index:3;background:#fff;box-shadow:1px 0 0 var(--line)}
+
+/* Dragging on a phone: no text selection or iOS menu while holding, a clear lifted card, bigger drop spots */
+[data-dragtask],.tpill,.plrow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ghostcard{transform:rotate(-2deg) scale(1.04)!important;box-shadow:0 18px 34px -12px rgba(47,42,64,.45)!important;opacity:.96}
+.dragging{opacity:.35}
+.dragon .phcol .wday{min-height:60px}
+.dragon .phcol .dropday{min-height:64px}
 </style>
 
 <div class="stage">
@@ -2555,7 +2562,7 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 21 Dec · 10</div></div>`;
+  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 21 Dec · 11</div></div>`;
 }
 
 /* ================= RENDER ================= */
@@ -2854,7 +2861,12 @@ function looseMenu(tid){const t=S.tasks.find(x=>x.id===tid);
 
 /* ================= DRAG / SWIPE ================= */
 let drag=null,rowSwiped=null,dragJustEnded=false;
-function startGhost(d){const r=d.el.getBoundingClientRect();const g=d.el.cloneNode(true);g.classList.add("ghostcard");g.style.width=r.width+"px";g.style.left=r.left+"px";g.style.top=r.top+"px";g.style.transform="rotate(-3deg)";document.body.appendChild(g);document.body.classList.add("dragon");d.ghost=g;d.ox=r.left;d.oy=r.top;d.el.classList.add("dragging");}
+/* haptic tick: Android vibrates; iPhone (iOS 18+) gives a tap when a hidden switch is toggled */
+const hapt=(()=>{let lab=null;return ()=>{try{if(navigator.vibrate&&navigator.vibrate(12))return;if(!lab){const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");i.id="hapt-sw";i.tabIndex=-1;i.setAttribute("aria-hidden","true");i.style.cssText="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";lab=document.createElement("label");lab.htmlFor="hapt-sw";lab.setAttribute("aria-hidden","true");lab.style.cssText="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";document.body.append(i,lab);}lab.click();}catch(_){}};})();
+function autoScroll(){const d=drag;if(!d||!d.ghost)return;const el=d.under;let sc=el&&el.closest(".phcol,.wkscroll");if(!sc)sc=document.getElementById("view");
+  if(sc&&d.py!=null){const r=sc.getBoundingClientRect();const zone=90;let v=0;if(d.py>r.bottom-zone)v=Math.min(1,(d.py-(r.bottom-zone))/zone);else if(d.py<r.top+zone)v=-Math.min(1,((r.top+zone)-d.py)/zone);if(v)sc.scrollTop+=v*v*Math.sign(v)*22;}
+  requestAnimationFrame(autoScroll);}
+function startGhost(d){const r=d.el.getBoundingClientRect();const g=d.el.cloneNode(true);g.classList.add("ghostcard");g.style.width=r.width+"px";g.style.left=r.left+"px";g.style.top=r.top+"px";g.style.transform="rotate(-3deg)";document.body.appendChild(g);document.body.classList.add("dragon");d.ghost=g;requestAnimationFrame(autoScroll);d.ox=r.left;d.oy=r.top;d.el.classList.add("dragging");}
 document.addEventListener("pointerdown",e=>{
   if(e.button>0)return;
   const mc=e.target.closest(".swipe .mcard");
@@ -2869,7 +2881,7 @@ document.addEventListener("pointerdown",e=>{
   if(ce){drag={kind:"calev",el:ce,x:e.clientX,y:e.clientY,moved:false,id:ce.dataset.calev};ce.setPointerCapture?.(e.pointerId);return;}
   const dt=e.target.closest("[data-dragtask]");
   if(dt&&!e.target.closest("button")){const d0={kind:"trow",el:dt,x:e.clientX,y:e.clientY,mode:null,id:dt.dataset.dragtask,swipe:dt.classList.contains("tpill"),touch:e.pointerType==="touch"};drag=d0;
-    if(d0.touch){d0.hold=setTimeout(()=>{if(drag!==d0||d0.mode)return;d0.mode="hold";d0.kind="ptask";d0.moved=true;startGhost(d0);try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}},380);}
+    if(d0.touch){d0.hold=setTimeout(()=>{if(drag!==d0||d0.mode)return;d0.mode="hold";d0.kind="ptask";d0.moved=true;startGhost(d0);hapt();},280);}
     else e.preventDefault();
     return;}
   const gp=e.target.closest("[data-grip]");
@@ -2894,11 +2906,11 @@ document.addEventListener("pointermove",e=>{
   if((drag.kind==="loose"||drag.kind==="sched"||drag.kind==="ptask"||drag.kind==="calev"||drag.kind==="caltask")&&!drag.moved){if(Math.hypot(dx,dy)<8)return;drag.moved=true;startGhost(drag);}
   if(!drag.ghost)return;
   drag.ghost.style.left=(drag.ox+dx)+"px";drag.ghost.style.top=(drag.oy+dy)+"px";
-  {const v=document.getElementById("view");const r=v.getBoundingClientRect();if(e.clientY>r.bottom-70)v.scrollTop+=16;else if(e.clientY<r.top+70)v.scrollTop-=16;}
+  drag.px=e.clientX;drag.py=e.clientY;
   drag.ghost.style.display="none";const under=document.elementFromPoint(e.clientX,e.clientY);drag.ghost.style.display="";
   document.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));
-  const tg=under&&under.closest(TGT);if(tg)tg.classList.add("over");
-  {const sc=under&&under.closest(".wkscroll,.phcol");if(sc){const r=sc.getBoundingClientRect();if(e.clientY>r.bottom-50)sc.scrollTop+=14;else if(e.clientY<r.top+50)sc.scrollTop-=14;}}
+  const tg=under&&under.closest(TGT);if(tg)tg.classList.add("over");drag.under=under;
+  if(tg&&tg!==drag.lastTg)hapt();drag.lastTg=tg;
   clearIns();if(drag.kind==="ptask"&&tg&&tg.dataset.wday){const ip=insPoint(tg,e.clientY,drag.id);if(ip.row)ip.row.classList.add(ip.before?"ins-before":"ins-after");}
 });
 function endDrag(e){
@@ -2927,7 +2939,7 @@ function endDrag(e){
   if(d.ghost){d.ghost.remove();d.el.classList.remove("dragging");}
   const under=document.elementFromPoint(e.clientX,e.clientY);
   document.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));clearIns();
-  const tg=under&&under.closest(TGT);if(!tg)return;
+  const tg=under&&under.closest(TGT);if(!tg)return;hapt();
   if(d.kind==="mail"&&tg.dataset.box){const m=S.mail.find(x=>x.id===d.id);if(m)intoSheet(m,tg.dataset.box);}
   if(d.kind==="loose"&&tg.dataset.dropproj)assignLoose(d.id,tg.dataset.dropproj);
   if(d.kind==="loose"&&tg.dataset.droparea){const t=S.tasks.find(x=>x.id===d.id);t.areaId=tg.dataset.droparea;t.touched=TODAY;render();toast("In "+areaName(t.areaId));checkBoxEmpty();}
