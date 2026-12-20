@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
 <title>Quest</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1074,6 +1074,56 @@ body{padding:0!important;background:var(--paper)}
 .device:not(.tablet) .view{padding-top:calc(14px + env(safe-area-inset-top,0px))}
 .device.tablet .view{padding-top:calc(26px + env(safe-area-inset-top,0px))}
 .device.tablet .side{padding-top:calc(20px + env(safe-area-inset-top,0px))}
+
+/* ===== Home tidy-up (20 Dec): no overlaps, chalkboard countdown, new mailbox, iOS edge fixes ===== */
+html,body{overflow:hidden}
+.device,.device.tablet{padding-top:env(safe-area-inset-top,0px)}
+.device:not(.tablet) .view{padding-top:20px}
+.device.tablet .view{padding-top:26px}
+.device.tablet .side{padding-top:20px}
+.tabbar{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 16px));padding-top:4px}
+.qadd{bottom:calc(64px + max(4px,calc(env(safe-area-inset-bottom,0px) - 16px)))}
+.yard5{min-height:540px}
+.mailobj{left:12px;top:14px}
+.mailobj svg{width:62px;height:70px}
+.mailobj .n{top:-2px;right:-6px}
+.editd{left:14px;right:auto;top:114px;width:66px;padding:6px 4px;font-size:10px;line-height:1.1;border-radius:14px}
+.editd svg{width:20px;height:20px}
+.cdboard{left:96px;right:12px;width:auto;top:16px;padding:30px 12px 10px;border-radius:8px;
+  background:radial-gradient(120% 80% at 30% 20%,rgba(255,255,255,.07),transparent 60%),linear-gradient(160deg,#466a59,#3a5a4b);
+  box-shadow:inset 0 0 0 5px #b98352,inset 0 0 0 7px #8a5c34,0 10px 18px -10px rgba(20,16,40,.6);text-align:left}
+.cdboard::before,.cdboard::after{display:none}
+.cdboard:hover{transform:translateY(-2px)}
+.cdb-head{top:10px;left:14px;right:14px;text-align:left;font:600 14px var(--f-display);color:#fdfbf3;letter-spacing:.06em;text-shadow:none;border-bottom:1.5px dashed rgba(253,251,243,.35);padding-bottom:3px}
+.cdb-rows{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.cdb-row{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:baseline;gap:6px;padding:2px 2px;color:#fdfbf3}
+.cdb-row b{font:600 21px/1.05 var(--f-display);color:#ffe08a;white-space:nowrap}
+.cdb-row b em{font:800 9.5px var(--f-body);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:rgba(253,251,243,.75);margin-left:4px}
+.cdb-row b.today{font-size:15px;color:#ffb38a}
+.cdb-row small{font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdb-row.empty b,.cdb-row.empty small{color:rgba(253,251,243,.4)}
+.cdb-legs{position:absolute;left:0;right:0;bottom:-16px;height:16px;pointer-events:none}
+.cdb-legs::before,.cdb-legs::after{content:"";position:absolute;top:0;width:6px;height:16px;border-radius:0 0 3px 3px;background:#8a5c34}
+.cdb-legs::before{left:22%}.cdb-legs::after{right:22%}
+.catfield{position:absolute;left:6px;right:6px;top:calc(40% + 8px);bottom:104px;z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:space-evenly;justify-items:center;row-gap:4px}
+.tablet .catfield{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bg-garden .catfield{top:calc(15% + 60px)}
+.yard5 .catfield .roam{position:relative;margin:0;width:100%;max-width:96px;padding:2px}
+.catfield .cat svg{width:58px;height:58px}
+.catfield .cat b{font-size:12.5px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.catfield .cat span{font-size:10.5px;text-align:center;white-space:nowrap}
+.catfield .cat .sleepday{margin-top:2px;white-space:normal;line-height:1.2;max-width:84px;padding:1px 7px}
+.tod-night ~ .catfield .cat>b{color:#fff}
+.tod-night ~ .catfield .cat>span:not(.sleepday){color:#e4e0f5}
+.secrow{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;display:flex;align-items:flex-end;gap:6px;min-height:90px}
+.secrow .cat.sec{flex:none;padding:0;position:relative}
+.secrow .cat.sec svg{width:66px;height:66px}
+.secrow .cat.sec b{font-size:11px;background:rgba(255,255,255,.9);border-radius:999px;padding:0 7px;color:var(--lav-deep)}
+.secrow .secbubble{position:relative;bottom:auto;left:auto;width:auto;flex:1;min-width:0;align-self:center;margin-bottom:14px;transform:translateX(-6px) scale(.95);border-radius:14px 14px 14px 4px}
+.secrow .secbubble.show{transform:none}
+.secrow .secbubble::after{left:-6px;bottom:12px;transform:rotate(135deg)}
+.secrow .memvisit{position:relative;transform:none;flex:none;align-self:center;margin-bottom:10px}
+.secrow .memvisit:active{transform:scale(.9)}
 </style>
 
 <div class="stage">
@@ -1331,7 +1381,7 @@ function catSVG(color,asleep){
   return `<svg viewBox="0 0 72 64" aria-hidden="true"><path class="tail" d="M50 56c12-2 14-15 5-18" stroke="${color}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M18 62c0-18 6-28 18-28s18 10 18 28z" fill="${color}"/><path d="M28 62c0-10 3-15 8-15s8 5 8 15z" fill="#fff" opacity=".28"/><circle cx="36" cy="25" r="14" fill="${color}"/><path d="M24 17l1-13 9 8zM48 17l-1-13-9 8z" fill="${color}"/><path d="M26.2 13.6l.6-6.6 4.8 4.2z" fill="#ffd9e0" opacity=".85"/><path d="M45.8 13.6l-.6-6.6-4.8 4.2z" fill="#ffd9e0" opacity=".85"/><g class="eye"><circle cx="31" cy="25" r="2.1" fill="${dark}"/><circle cx="41" cy="25" r="2.1" fill="${dark}"/><circle cx="31.7" cy="24.3" r=".7" fill="#fff"/><circle cx="41.7" cy="24.3" r=".7" fill="#fff"/></g><circle cx="26" cy="29.5" r="2.4" fill="#f6a8b0" opacity=".55"/><circle cx="46" cy="29.5" r="2.4" fill="#f6a8b0" opacity=".55"/><path d="M34 30q2 2 4 0" stroke="${dark}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M21 25h-6M21 28l-5.5 1.8M51 25h6M51 28l5.5 1.8" stroke="${dark}" stroke-width=".9" opacity=".45" stroke-linecap="round"/></svg>`;
 }
 function secCat(){return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#8b7bd8"/><path d="M14 24l2-16 12 10zM50 24l-2-16-12 10z" fill="#8b7bd8"/><path d="M17.2 20l1.2-8.8 6.8 5.6z" fill="#c9bdf0"/><path d="M46.8 20l-1.2-8.8-6.8 5.6z" fill="#c9bdf0"/><path d="M22 51q10 7 20 0" stroke="#e5683a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="32" cy="55" r="3.2" fill="#f6c650" stroke="#2f2a40" stroke-width="1.4"/><circle cx="24" cy="33" r="7" fill="#fff"/><circle cx="40" cy="33" r="7" fill="#fff"/><circle cx="24" cy="33" r="7" fill="none" stroke="#2f2a40" stroke-width="2"/><circle cx="40" cy="33" r="7" fill="none" stroke="#2f2a40" stroke-width="2"/><path d="M31 33h2" stroke="#2f2a40" stroke-width="2"/><circle cx="24" cy="33" r="2.4" fill="#2f2a40"/><circle cx="40" cy="33" r="2.4" fill="#2f2a40"/><path d="M20.5 30.5q1.5-2.5 4-2.8" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".9"/><path d="M36.5 30.5q1.5-2.5 4-2.8" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="17.5" cy="41" r="2.6" fill="#e8b3c9" opacity=".65"/><circle cx="46.5" cy="41" r="2.6" fill="#e8b3c9" opacity=".65"/><path d="M29 44q3 3 6 0" stroke="#2f2a40" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;}
-const mailboxSVG=flag=>`<svg viewBox="0 0 66 74" aria-hidden="true"><rect x="29" y="38" width="8" height="34" rx="2" fill="#8a6a4a"/><path d="M8 22a14 14 0 0 1 28 0v20H8z" fill="#d9534f"/><path d="M22 8h16a14 14 0 0 1 14 14v20H22z" fill="#e2683c"/><path d="M8 22a14 14 0 0 1 28 0" fill="none" stroke="#2f2a40" stroke-width="2.5"/><rect x="8" y="22" width="44" height="20" fill="none" stroke="#2f2a40" stroke-width="2.5"/><path d="M36 8h2a14 14 0 0 1 14 14" fill="none" stroke="#2f2a40" stroke-width="2.5"/><circle cx="16" cy="30" r="2" fill="#2f2a40"/>${flag?'<rect x="52" y="10" width="3" height="22" fill="#2f2a40"/><path d="M55 10h10v8H55z" fill="#f3c24e" stroke="#2f2a40" stroke-width="1.5"/>':'<rect x="52" y="26" width="3" height="14" fill="#2f2a40"/>'}<path d="M18 72q6-8 4-14M44 72q-6-8-2-14" stroke="#5aa66a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const mailboxSVG=flag=>`<svg viewBox="0 0 66 74" aria-hidden="true">${flag?'<g transform="rotate(-8 33 14)"><rect x="21" y="4" width="22" height="16" rx="2" fill="#fffaf0"/><path d="M21.5 5l10.5 8 10.5-8" fill="none" stroke="#e0cdb0" stroke-width="1.6" stroke-linejoin="round"/><circle cx="32" cy="15" r="2.2" fill="#e2683c"/></g>':''}<rect x="29.5" y="44" width="7" height="26" rx="2" fill="#a07a58"/><path d="M8 26a16 16 0 0 1 16-16h18a16 16 0 0 1 16 16v20a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#8b7bd8"/><path d="M8 26a16 16 0 0 1 16-16h18a16 16 0 0 1 16 16v3H8z" fill="#a497e6"/><rect x="19" y="16.5" width="28" height="4" rx="2" fill="#4a3f7a"/><path d="M33 43.5c-5-3.2-7.5-5.8-7.5-8.6a3.6 3.6 0 0 1 7.5-1.4 3.6 3.6 0 0 1 7.5 1.4c0 2.8-2.5 5.4-7.5 8.6z" fill="#fff6e6"/>${flag?'<rect x="57" y="12" width="3" height="24" rx="1.5" fill="#5d4cb8"/><path d="M60 12h8.5l-2.5 4 2.5 4H60z" fill="#ffd66d"/>':'<rect x="57" y="30" width="3" height="16" rx="1.5" fill="#5d4cb8"/><path d="M60 30h7l-2 3.5 2 3.5h-7z" fill="#ffd66d"/>'}<path d="M20 72q4-7 2-12M27 72q-1-5 2-8M46 72q-4-7-1-12M40 72q1-5-2-8" stroke="#6fbf7b" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`;
 const avatarSVG=`<svg viewBox="0 0 52 70" aria-hidden="true"><ellipse cx="26" cy="67" rx="16" ry="3" fill="rgba(47,42,64,.18)"/><path d="M10 66c0-16 7-24 16-24s16 8 16 24z" fill="#8b7bd8"/><circle cx="26" cy="26" r="15" fill="#f6d7b8"/><path d="M10 26c0-12 7-18 16-18s16 6 16 18c-2-6-6-9-9-10-3 4-10 6-23 10z" fill="#2f2a40"/><path d="M38 30c4 6 3 16 0 22" stroke="#2f2a40" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="21" cy="28" r="1.8" fill="#2f2a40"/><circle cx="31" cy="28" r="1.8" fill="#2f2a40"/><path d="M23 34q3 2 6 0" stroke="#2f2a40" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="18" cy="32" r="2.5" fill="#f5b7b1" opacity=".7"/><circle cx="34" cy="32" r="2.5" fill="#f5b7b1" opacity=".7"/></svg>`;
 const I={
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -1790,7 +1840,7 @@ function avatarSheet(){const me=S.me;let g=me.gender,col=me.color,hair=me.hair;
   <div class="row wrap" style="margin-top:8px;gap:6px"><span class="small muted" style="width:44px">Hair</span>${HAIR.map(c=>`<button class="chip" data-avh="${c}" aria-label="Hair colour" style="width:28px;height:28px;padding:0;background:${c};${hair===c?"outline:3px solid var(--lav);outline-offset:1px":""}"></button>`).join("")}</div>
   <p class="small muted">More outfits and hairstyles come later as skins.</p><button class="btn" id="av_save" style="margin-top:8px">Save</button>`;
   sheet(draw(),el=>el.addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;if(x.dataset.avg){g=x.dataset.avg;el.innerHTML=draw();}if(x.dataset.avc){col=x.dataset.avc;el.innerHTML=draw();}if(x.dataset.avh){hair=x.dataset.avh;el.innerHTML=draw();}if(x.id==="av_save"){Object.assign(me,{gender:g,color:col,hair});closeSheet();render();toast("Looking good");}}));}
-function roamVars(i,key){const r=k=>((String(key).charCodeAt(k%String(key).length)*41+i*67+k*13)%130)-65;return `--dur:${10+i%4*3}s;--dl:-${(i*2.3).toFixed(1)}s;--dx1:${r(0)}px;--dy1:${r(1)/5}px;--dx2:${r(2)}px;--dy2:${r(3)/5}px;--dx3:${r(4)}px`;}
+function roamVars(i,key){const r=k=>((String(key).charCodeAt(k%String(key).length)*41+i*67+k*13)%25)-12;return `--dur:${10+i%4*3}s;--dl:-${(i*2.3).toFixed(1)}s;--dx1:${r(0)}px;--dy1:${r(1)/5}px;--dx2:${r(2)}px;--dy2:${r(3)/5}px;--dx3:${r(4)}px`;}
 const basePos=i=>({l:12+(i%4)*25,t:54+Math.floor(i/4)*24});
 /* v9: Secretary Cat's Home bubble. Reactions, chit-chat, gentle upkeep. Nothing stressful. Tap to dismiss. */
 let homeBub=null;
@@ -1804,7 +1854,7 @@ function nextBubble(){if(S.react){const r=S.react;S.react=null;return {k:"react"
   return ls[n%ls.length];}
 function bubbleHTML(){if(!homeBub)return"";return `<button class="secbubble k-${homeBub.k}${homeBub.shown?" show":""}" data-bubx aria-label="Secretary Cat says: ${esc(homeBub.text)} Tap to dismiss.">${esc(homeBub.text)}</button>`;}
 function cdBoardHTML(){const cds=summaryCds();
-  return `<button class="cdboard" data-go="countdowns" aria-label="Countdown board: ${esc(cds.map(({e,ds})=>e.title+", "+(daysFrom(ds)===0?"today":daysFrom(ds)+" days")).join("; ")||"no events coming up")}. Tap to see all countdowns"><span class="cdb-head">Countdown</span><span class="cdb-slots">${[0,1,2].map(i=>{const x=cds[i];if(!x)return `<span class="cdb-slot empty"><b>·</b><small>Empty slot</small></span>`;const n=daysFrom(x.ds);return `<span class="cdb-slot">${n===0?`<b class="today">Today</b>`:`<b>${n}</b><em>${n===1?"day":"days"}</em>`}<small>${esc(x.e.title)}</small></span>`;}).join("")}</span></button>`;}
+  return `<button class="cdboard" data-go="countdowns" aria-label="Countdown board: ${esc(cds.map(({e,ds})=>e.title+", "+(daysFrom(ds)===0?"today":daysFrom(ds)+" days")).join("; ")||"no events coming up")}. Tap to see all countdowns"><span class="cdb-head">Countdown</span><span class="cdb-rows">${[0,1,2].map(i=>{const x=cds[i];if(!x)return `<span class="cdb-row empty"><b>–</b><small>Nothing yet</small></span>`;const n=daysFrom(x.ds);return `<span class="cdb-row">${n===0?`<b class="today">Today</b>`:`<b>${n}<em>${n===1?"day":"days"}</em></b>`}<small>${esc(x.e.title)}</small></span>`;}).join("")}</span><i class="cdb-legs"></i></button>`;}
 function nagPulse(){const b=document.querySelector(".secbubble");if(!b)return;b.classList.add("show");setTimeout(()=>b.classList.remove("show"),10000);}
 function napLog(d){S.hlog=S.hlog||{};const a=(S.hlog[TODAY]||[]).filter(x=>x!==d.id);if(d.done)a.push(d.id);S.hlog[TODAY]=a;}
 function pileCount(){return S.mail.length+unorganised().length;}
@@ -1815,10 +1865,9 @@ function vHome(){
   const todayTasks=S.tasks.filter(t=>t.date===TODAY&&!t.done).length;
   const pile=pileCount();
   const roam=[];
-  S.dailies.forEach((c,i)=>{const due=dueToday(c);const asleep=c.done||!due;const pos=asleep&&c.spot?c.spot:basePos(i);
-    roam.push(`<button class="cat roam ${asleep?"parked":""} ${c.cat?"":"notcat"}" ${due?`data-daily="${c.id}"`:""} style="left:${pos.l}%;top:${pos.t}%;${roamVars(i,c.name)}" aria-label="${esc(c.cat||"No cat yet")}, ${esc(c.name)}, ${!due?"sleeping until "+DOW[c.day]:c.done?"done":"still to do"}">${catSVG(catColor(c.cat),asleep)}<b>${esc(c.name)}</b>${!due?`<span class="sleepday">Sleeping till ${DOW[c.day]}</span>`:`<span>${c.done?"Asleep · done":esc(c.note)}</span>`}</button>`);});
-  const si=S.dailies.length;const sp=basePos(si);
-  roam.push(`<div class="roam" style="left:${sp.l}%;top:${sp.t}%;${roamVars(si,"secretary")}">${bubbleHTML()}<button class="cat sec" data-sheet="summary" aria-label="Secretary Cat, ${todayTasks} tasks today. Opens your executive summary">${secCat()}${todayTasks?`<em class="tally">${todayTasks}</em>`:""}<b>Secretary Cat</b></button></div>`);
+  S.dailies.forEach((c,i)=>{const due=dueToday(c);const asleep=c.done||!due;
+    roam.push(`<button class="cat roam ${asleep?"parked":""} ${c.cat?"":"notcat"}" ${due?`data-daily="${c.id}"`:""} style="${roamVars(i,c.name)}" aria-label="${esc(c.cat||"No cat yet")}, ${esc(c.name)}, ${!due?"sleeping until "+DOW[c.day]:c.done?"done":"still to do"}">${catSVG(catColor(c.cat),asleep)}<b>${esc(c.name)}</b>${!due?`<span class="sleepday">Sleeping till ${DOW[c.day]}</span>`:`<span>${c.done?"Asleep · done":esc(c.note)}</span>`}</button>`);});
+  const secRow=`<div class="secrow"><button class="cat sec" data-sheet="summary" aria-label="Secretary Cat, ${todayTasks} tasks today. Opens your executive summary">${secCat()}${todayTasks?`<em class="tally">${todayTasks}</em>`:""}<b>Secretary Cat</b></button>${bubbleHTML()}${S.homeVisit?`<button class="memvisit" data-memento aria-label="Something is lying on the ground. ${esc(S.homeVisit.cat)} left it for you"><span class="gift">${S.homeVisit.emoji}</span></button>`:""}</div>`;
   const head=`<div class="row between" style="align-items:flex-start;margin-bottom:12px"><div style="display:flex;flex-direction:column;gap:2px"><span class="eyebrow">${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</span><h2>${greeting()}, ${esc(S.name)}</h2></div><button class="iconbtn" data-go="settings" aria-label="Settings">${I.gear}</button></div>`;
   const yard=`<div class="yard5 bg-${curBg()}">
     <div class="deco"></div>
@@ -1826,8 +1875,8 @@ function vHome(){
     <button class="prop editd" data-go="editDailies">${I.brush}<span>Edit dailies</span></button>
     ${cdBoardHTML()}
     <button class="mailobj" data-go="mailbox" aria-label="Mailbox, ${S.mail.length} unsorted">${mailboxSVG(S.mail.length>0)}${S.mail.length?`<em class="n">${S.mail.length}</em>`:""}<b>Mailbox</b></button>
-    ${S.homeVisit?`<button class="memvisit" data-memento style="left:${Math.round(30+hashN("spot"+S.homeVisit.date+S.homeVisit.item)*40)}%;top:44%" aria-label="Something is lying on the ground. ${esc(S.homeVisit.cat)} left it for you"><span class="gift">${S.homeVisit.emoji}</span></button>`:""}
-    ${roam.join("")}
+    <div class="catfield">${roam.join("")}</div>
+    ${secRow}
   </div>`;
   return `<div class="home">${head}${yard}</div>`;
 }
