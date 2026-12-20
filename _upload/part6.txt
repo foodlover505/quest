@@ -1,0 +1,251 @@
+function moveSheet(tid){const t=S.tasks.find(x=>x.id===tid);const d0=new Date(T0);const mon=T0-((d0.getDay()+6)%7)*DAY+weekOffset*7*DAY;sheet(`<h3>${esc(t.title)}</h3><p class="small muted">Move to another day, or mark it done.</p><div class="row wrap">${[...Array(7)].map((_,i)=>{const ds=dstr(mon+i*DAY);return `<button class="chip ${t.date===ds?"on":""}" data-mv="${ds}" style="padding:8px 12px">${nice(ds)}</button>`;}).join("")}<button class="chip" data-mv="${dstr(mon+7*DAY)}" style="padding:8px 12px">Next week</button><button class="chip" data-mv="" style="padding:8px 12px">No day</button></div><button class="btn" id="mvdone" style="margin-top:12px">${t.done?"Mark not done":"Mark done"}</button>`,el=>el.addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;if("mv" in x.dataset){if(!canDoOn(t,x.dataset.mv))return;t.date=x.dataset.mv||null;closeSheet();flashDay=t.date;flashTask=t.id;render();setTimeout(()=>{flashDay=null;flashTask=null;},1300);toast(t.date?"Moved to "+nice(t.date).toLowerCase():"Back to waiting for a day");}if(x.id==="mvdone"){t.done=!t.done;t.touched=TODAY;logDone(t);closeSheet();render();checkStage(t);}}));}
+function stageSheet(pid){
+  const p=projOf(pid);let rows=p.noStages?[]:p.stages.map(x=>({...x,old:x.name}));
+  const pip=p.type==="pipeline";const draw=()=>`<h3>${pip?"Edit steps":"Edit stages"}</h3><p class="small muted" style="margin:2px 0 8px">${pip?"Rename the steps and put them in order. Cards move with their step.":"Rename them, change their dates, put them in order. Tasks move with their stage. If a stage runs past the project end, the end moves with it."}</p>
+  ${rows.length?`<div>${rows.map((x,i)=>`<div class="stagerow"><input type="text" data-sn="${i}" value="${esc(x.name)}" aria-label="Stage name"><div class="ctl"><button data-up="${i}" aria-label="Move up" ${i===0?"disabled":""}>↑</button><button data-dn="${i}" aria-label="Move down" ${i===rows.length-1?"disabled":""}>↓</button><button data-rm="${i}" aria-label="Remove stage">×</button></div><div class="dates" ${p.type==="pipeline"?"hidden":""}><label class="field small">From<input type="date" data-ss="${i}" value="${x.start}"></label><label class="field small">To<input type="date" data-se="${i}" value="${x.end}"></label></div></div>`).join("")}</div>`:`<div class="empty">This project doesn't have stages.</div>`}
+  <button class="link" id="addst">+ Add a ${pip?"step":"stage"}</button><button class="btn" id="savest" style="margin-top:10px">Save stages</button>`;
+  sheet(draw(),el=>{const keep=()=>{el.querySelectorAll("[data-sn]").forEach(x=>rows[x.dataset.sn].name=x.value);el.querySelectorAll("[data-ss]").forEach(x=>rows[x.dataset.ss].start=x.value);el.querySelectorAll("[data-se]").forEach(x=>rows[x.dataset.se].end=x.value);};
+    el.addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;keep();const d=x.dataset;
+      if(d.up){const i=+d.up;[rows[i-1],rows[i]]=[rows[i],rows[i-1]];el.innerHTML=draw();return;}
+      if(d.dn){const i=+d.dn;[rows[i+1],rows[i]]=[rows[i],rows[i+1]];el.innerHTML=draw();return;}
+      if(d.rm){rows.splice(+d.rm,1);el.innerHTML=draw();return;}
+      if(x.id==="addst"){const last=rows[rows.length-1];const st0=pip?(p.start||TODAY):last?dstr(parse(last.end)+DAY):(p.start||TODAY);rows.push({name:pip?"New step":"New stage",start:st0,end:pip?rel(3650):dstr(parse(st0)+6*DAY),old:null});el.innerHTML=draw();return;}
+      if(x.id==="savest"){let msg="";
+        if(!rows.length){const end=projEnd(p)||rel(27);p.noStages=true;p.stages=[{name:"Tasks",start:p.start||TODAY,end}];S.tasks.forEach(tk=>{if(tk.projectId===p.id)tk.stage="Tasks";});}
+        else{const names=rows.map(r=>r.name.trim()||"Stage");S.tasks.forEach(tk=>{if(tk.projectId!==p.id)return;const r=rows.find(r=>r.old&&r.old===tk.stage);if(r)tk.stage=r.name.trim()||"Stage";else if(!names.includes(tk.stage))tk.stage=names[0];});
+          p.stages=rows.map(r=>({name:r.name.trim()||"Stage",start:r.start||TODAY,end:r.end&&r.end>=r.start?r.end:r.start||TODAY}));p.noStages=false;
+          const maxEnd=p.stages.map(x=>x.end).sort().pop(),minStart=p.stages.map(x=>x.start).sort()[0];
+          if(p.type==="deliverable"&&p.due&&maxEnd>p.due){p.due=maxEnd;msg=" Project now ends "+short(maxEnd)+".";}
+          if(p.start&&minStart<p.start){p.start=minStart;msg+=" Project now starts "+short(minStart)+".";}}
+        closeSheet();render();toast("Stages saved."+msg);}
+    });});
+}
+function logSheet(p){const open=S.tasks.filter(t=>t.who===p.id&&!t.done);const inProj=route.name==="project"?route.id:null;let tid=(open.find(t=>t.projectId===inProj)||open[0])?.id||"";let st=p.status==="idle"?"moving":p.status;
+  const draw=()=>`<h3>Update from ${esc(p.name)}</h3>
+  <span class="small" style="font-weight:800;display:block;margin-top:10px">Which task is it about?</span><div class="row wrap" style="margin-top:6px">${open.map(t=>`<button class="chip ${tid===t.id?"on":""}" data-lt="${t.id}" style="padding:8px 12px">${esc(t.title)}</button>`).join("")}<button class="chip ${tid===""?"on":""}" data-lt="" style="padding:8px 12px">General</button></div>
+  <label class="field" style="margin-top:10px">What did they tell you?<input type="text" id="lsaid" placeholder="e.g. Waiting on the printer's quote"></label>
+  <div class="row wrap" style="margin-top:10px">${["moving","slipping","stalled","idle"].map(x=>`<button class="chip ${st===x?"on":""}" data-st="${x}" style="padding:8px 12px">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>
+  <p class="small muted" style="margin:8px 0 0">The update is added to the task's progress log.</p>
+  <button class="btn" id="lus" style="margin-top:10px">Log it</button>`;
+  sheet(draw(),el=>{el.addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;const said=el.querySelector("#lsaid").value;
+    if("lt" in x.dataset){tid=x.dataset.lt;el.innerHTML=draw();el.querySelector("#lsaid").value=said;return;}
+    if(x.dataset.st){st=x.dataset.st;el.innerHTML=draw();el.querySelector("#lsaid").value=said;return;}
+    if(x.id==="lus"){const txt=said.trim();const t=S.tasks.find(y=>y.id===tid);if(txt){p.said=txt;if(t){(t.log=t.log||[]).push({date:TODAY,text:txt,by:p.name});}}if(t){t.touched=TODAY;p.doing=t.title;}p.status=st;p.last=TODAY;(p.areas||[]).forEach(i=>{const a=areaOf(i);if(a)a.lastCheck=TODAY;});closeSheet();render();toast("Logged for "+p.name+(t?" on "+t.title:""));}});});}
+function addPersonSheet(aid){const a=areaOf(aid);const others=S.people.filter(x=>!inArea(x,aid));
+  sheet(`<h3>Add to ${esc(a.name)}</h3><p class="small muted">Pick someone from your People, or add someone new.</p><div class="stack" style="gap:6px">${others.map(x=>`<button class="card row" data-pickperson="${x.id}" style="text-align:left;gap:10px"><div style="width:40px;flex:none">${mateSVG(x)}</div><span><b>${esc(x.name)}</b><span class="small muted" style="display:block">${esc(x.desc||areasOf(x))}</span></span></button>`).join("")||`<div class="small muted">Everyone in your People is already here.</div>`}</div><button class="btn soft" id="np_new" style="margin-top:10px">+ New person</button>`,
+  el=>el.addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;if(x.dataset.pickperson){const pp=personOf(x.dataset.pickperson);pp.areas=[...new Set([...(pp.areas||[]),aid])];closeSheet();render();toast(pp.name+" added to "+a.name);}if(x.id==="np_new"){closeSheet(true);newPerson([aid]);}}));}
+function addTaskSheet(stage,pid){const p=projOf(pid||route.id);stage=stage||currentStage(p).name;sheet(`<h3>New task${p.noStages?" in "+esc(p.name):" in "+esc(stage)}</h3><label class="field" style="margin-top:10px">Task<input type="text" id="nt" placeholder="What needs doing"></label><button class="btn" id="ntb" style="margin-top:12px">Add</button>`,el=>{const go2=()=>{const v=el.querySelector("#nt").value.trim();if(!v)return;S.tasks.push({id:id("t"),title:v,areaId:p.areaId,projectId:p.id,stage,due:null,date:null,done:false,touched:TODAY});closeSheet();render();toast("Added. Give it a day on the calendar.");};el.querySelector("#ntb").onclick=go2;el.querySelector("#nt").addEventListener("keydown",e=>{if(e.key==="Enter")go2();});setTimeout(()=>el.querySelector("#nt").focus(),50);});}
+function looseMenu(tid){const t=S.tasks.find(x=>x.id===tid);
+  const draw=()=>t.areaId?`<h3>${esc(t.title)}</h3><p class="small muted">Put it in a ${esc(areaName(t.areaId))} project, or move it to another area.</p><div class="stack">${S.projects.filter(p=>p.areaId===t.areaId).map(p=>`<button class="card" style="text-align:left" data-lp="${p.id}"><b>${esc(p.name)}</b></button>`).join("")||`<div class="small muted">No projects here yet.</div>`}</div><div class="row wrap" style="margin-top:10px">${areaChips(t.areaId,t.hint,"la",false)}</div>`
+    :`<h3>${esc(t.title)}</h3><p class="small muted">Which area does it belong to?</p><div class="row wrap">${areaChips(null,t.hint,"la",false)}</div>`;
+  sheet(draw(),el=>el.addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;if(x.dataset.lp){closeSheet();assignLoose(t.id,x.dataset.lp);}if(x.dataset.la){t.areaId=x.dataset.la;t.touched=TODAY;el.innerHTML=draw();render();}}));}
+
+/* ================= DRAG / SWIPE ================= */
+let drag=null,rowSwiped=null,dragJustEnded=false;
+function startGhost(d){const r=d.el.getBoundingClientRect();const g=d.el.cloneNode(true);g.classList.add("ghostcard");g.style.width=r.width+"px";g.style.left=r.left+"px";g.style.top=r.top+"px";g.style.transform="rotate(-3deg)";document.body.appendChild(g);document.body.classList.add("dragon");d.ghost=g;d.ox=r.left;d.oy=r.top;d.el.classList.add("dragging");}
+document.addEventListener("pointerdown",e=>{
+  if(e.button>0)return;
+  const mc=e.target.closest(".swipe .mcard");
+  if(mc&&!e.target.closest("button")){drag={kind:mc.dataset.lt?"lsw":"mail",el:mc,x:e.clientX,y:e.clientY,mode:null,id:mc.dataset.lt||mc.dataset.mail};mc.classList.add("held");mc.setPointerCapture?.(e.pointerId);return;}
+  const sc=e.target.closest("[data-sched]");
+  if(sc&&!e.target.closest("button")){drag={kind:"sched",el:sc,x:e.clientX,y:e.clientY,moved:false,id:sc.dataset.sched};sc.setPointerCapture?.(e.pointerId);return;}
+  const c=e.target.closest(".loosecard");
+  if(c&&!e.target.closest("button")){drag={kind:"loose",el:c,x:e.clientX,y:e.clientY,moved:false,id:c.dataset.loose};c.setPointerCapture?.(e.pointerId);return;}
+  const ctk=e.target.closest("[data-caltask]");
+  if(ctk){drag={kind:"caltask",el:ctk,x:e.clientX,y:e.clientY,moved:false,id:ctk.dataset.caltask};ctk.setPointerCapture?.(e.pointerId);return;}
+  const ce=e.target.closest("[data-calev]");
+  if(ce){drag={kind:"calev",el:ce,x:e.clientX,y:e.clientY,moved:false,id:ce.dataset.calev};ce.setPointerCapture?.(e.pointerId);return;}
+  const dt=e.target.closest("[data-dragtask]");
+  if(dt&&!e.target.closest("button")){const d0={kind:"trow",el:dt,x:e.clientX,y:e.clientY,mode:null,id:dt.dataset.dragtask,swipe:dt.classList.contains("tpill"),touch:e.pointerType==="touch"};drag=d0;
+    if(d0.touch){d0.hold=setTimeout(()=>{if(drag!==d0||d0.mode)return;d0.mode="hold";d0.kind="ptask";d0.moved=true;startGhost(d0);try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}},380);}
+    else e.preventDefault();
+    return;}
+  const gp=e.target.closest("[data-grip]");
+  if(gp){drag={kind:"ptask",el:gp.closest(".task,.plrow,.pcard2"),x:e.clientX,y:e.clientY,moved:false,id:gp.dataset.grip};gp.setPointerCapture?.(e.pointerId);e.preventDefault();return;}
+  const tr=e.target.closest(".task [data-ttap]");
+  if(tr&&!e.target.closest("button")){drag={kind:"trow",el:tr.closest(".task"),x:e.clientX,y:e.clientY,mode:null,id:tr.dataset.ttap};}
+});
+const TGT=".box5,.drop-proj,.areadrop,.day,[data-dropstage],[data-wday],[data-cday],[data-cslot],.planpanel";
+function clearIns(){document.querySelectorAll(".ins-before,.ins-after").forEach(x=>x.classList.remove("ins-before","ins-after"));}
+function insPoint(box,y,skip){const rows=[...box.querySelectorAll(".tpill[data-tid]")].filter(r=>r.dataset.tid!==skip);for(const r of rows){const b=r.getBoundingClientRect();if(y<b.top+b.height/2)return {row:r,before:r.dataset.tid};}return {row:rows[rows.length-1]||null,before:null};}
+document.addEventListener("pointermove",e=>{
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(drag.kind==="trow"){
+    if(!drag.mode){if(Math.hypot(dx,dy)<8)return;clearTimeout(drag.hold);
+      if(drag.swipe&&dx>0&&Math.abs(dx)>Math.abs(dy)){drag.mode="row";drag.el.classList.add("rowheld");}
+      else if(drag.touch){drag=null;return;}
+      else{drag.kind="ptask";drag.moved=true;startGhost(drag);return;}}
+    if(drag.mode==="row"){drag.el.style.transform=`translateX(${Math.max(0,dx)}px)`;return;}
+  }
+  if((drag.kind==="mail"||drag.kind==="lsw")&&!drag.mode){if(Math.hypot(dx,dy)<8)return;drag.mode=Math.abs(dx)>Math.abs(dy)?"swipe":"drag";if(drag.mode==="drag"){drag.el.classList.remove("held");drag=null;return;}}
+  if((drag.kind==="mail"||drag.kind==="lsw")&&drag.mode==="swipe"){drag.el.style.transform=`translateX(${Math.max(-110,Math.min(150,dx))}px)`;return;}
+  if((drag.kind==="loose"||drag.kind==="sched"||drag.kind==="ptask"||drag.kind==="calev"||drag.kind==="caltask")&&!drag.moved){if(Math.hypot(dx,dy)<8)return;drag.moved=true;startGhost(drag);}
+  if(!drag.ghost)return;
+  drag.ghost.style.left=(drag.ox+dx)+"px";drag.ghost.style.top=(drag.oy+dy)+"px";
+  {const v=document.getElementById("view");const r=v.getBoundingClientRect();if(e.clientY>r.bottom-70)v.scrollTop+=16;else if(e.clientY<r.top+70)v.scrollTop-=16;}
+  drag.ghost.style.display="none";const under=document.elementFromPoint(e.clientX,e.clientY);drag.ghost.style.display="";
+  document.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));
+  const tg=under&&under.closest(TGT);if(tg)tg.classList.add("over");
+  {const sc=under&&under.closest(".wkscroll");if(sc){const r=sc.getBoundingClientRect();if(e.clientY>r.bottom-50)sc.scrollTop+=14;else if(e.clientY<r.top+50)sc.scrollTop-=14;}}
+  clearIns();if(drag.kind==="ptask"&&tg&&tg.dataset.wday){const ip=insPoint(tg,e.clientY,drag.id);if(ip.row)ip.row.classList.add(ip.before?"ins-before":"ins-after");}
+});
+function endDrag(e){
+  if(!drag)return;const d=drag;drag=null;d.el.classList.remove("held");document.body.classList.remove("dragon");clearTimeout(d.hold);
+  if(d.kind==="lsw"){d.el.style.transform="";const t=S.tasks.find(x=>x.id===d.id);if(!t)return;
+    if(d.mode==="swipe"){const dx=e.clientX-d.x;if(dx>72){if(t.repeat&&!repeatEnds(t)){repeatDone(t);}else{t.done=true;t.touched=TODAY;logDone(t);render();toast("Done: "+t.title,"Undo",()=>{t.done=false;logDone(t);render();});checkStage(t);}}else if(dx<-64)projPickSheet(t);}
+    else if(!d.mode)taskSheet(t.id);return;}
+  if(d.kind==="trow"){
+    if(d.mode==="row"){rowSwiped=d.id;d.el.classList.remove("rowheld");const dx=e.clientX-d.x;d.el.style.transform="";
+      if(dx>64){const cb=d.el.querySelector("[data-toggle]");cb&&cb.click();}}
+    return;
+  }
+  if(d.kind==="mail"&&d.mode==="swipe"){
+    const dx=e.clientX-d.x;const m=S.mail.find(x=>x.id===d.id);d.el.style.transform="";
+    if(!m)return;
+    if(dx>72){if(m.guess==null){cardMenu(m.id);}else{d.el.classList.add("filedout");setTimeout(()=>fileWithUndo(m),180);}}
+    else if(dx<-64){cardMenu(m.id);}
+    return;
+  }
+  if(d.kind==="mail"&&!d.mode){cardMenu(d.id);return;}
+  if(!d.moved&&d.kind==="loose"){looseMenu(d.id);return;}
+  if(!d.moved&&d.kind==="sched"){moveSheet(d.id);return;}
+  if(!d.moved&&d.kind==="ptask")return;
+  if(!d.moved&&d.kind==="calev")return;
+  if(!d.moved&&d.kind==="caltask"){taskSheet(d.id);return;}
+  if(d.ghost){d.ghost.remove();d.el.classList.remove("dragging");}
+  const under=document.elementFromPoint(e.clientX,e.clientY);
+  document.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));clearIns();
+  const tg=under&&under.closest(TGT);if(!tg)return;
+  if(d.kind==="mail"&&tg.dataset.box){const m=S.mail.find(x=>x.id===d.id);if(m)intoSheet(m,tg.dataset.box);}
+  if(d.kind==="loose"&&tg.dataset.dropproj)assignLoose(d.id,tg.dataset.dropproj);
+  if(d.kind==="loose"&&tg.dataset.droparea){const t=S.tasks.find(x=>x.id===d.id);t.areaId=tg.dataset.droparea;t.touched=TODAY;render();toast("In "+areaName(t.areaId));checkBoxEmpty();}
+  if(d.kind==="calev"){dragJustEnded=true;setTimeout(()=>dragJustEnded=false,60);const [eid,ods]=d.id.split("|");if(tg.dataset.cslot){const [nd,nt]=tg.dataset.cslot.split("|");dropEvent(eid,ods,nd,nt);}else if(tg.dataset.cday){dropEvent(eid,ods,tg.dataset.cday);}return;}
+  if(d.kind==="caltask"){dragJustEnded=true;setTimeout(()=>dragJustEnded=false,60);const t=S.tasks.find(x=>x.id===d.id);if(!t)return;
+    if(tg.dataset.cslot){const [nd,nt]=tg.dataset.cslot.split("|");if(!canDoOn(t,nd))return;const len=t.time&&t.end?(((toMin(t.end)-toMin(t.time))+1440)%1440||60):60;t.date=nd;t.time=nt;t.end=addMin(nt,len);t.touched=TODAY;render();toast("Blocked "+fmtTime(t.time)+" – "+fmtTime(t.end)+", "+nice(nd).toLowerCase());return;}
+    if(tg.dataset.cday){const nd=tg.dataset.cday;if(!canDoOn(t,nd))return;const had=!!t.time;t.date=nd;if(tg.classList.contains("gallday")){t.time=null;t.end=null;}t.touched=TODAY;render();toast(had&&!t.time?"Time block removed. Still planned for "+nice(nd).toLowerCase():"Planned for "+nice(nd).toLowerCase());return;}
+    return;}
+  if(d.kind==="ptask"){rowSwiped=d.id;setTimeout(()=>{if(rowSwiped===d.id)rowSwiped=null;},400);const t=S.tasks.find(x=>x.id===d.id);if(!t)return;
+    if(tg.dataset.wday){const nd=tg.dataset.wday;if(!canDoOn(t,nd))return;const same=t.date===nd;const ip=insPoint(tg,e.clientY,t.id);t.date=nd;t.touched=TODAY;const list=dayTasks(nd).filter(x=>x!==t);let i=ip.before?list.findIndex(x=>x.id===ip.before):list.length;if(i<0)i=list.length;list.splice(i,0,t);list.forEach((x,k)=>x.ord=k);flashTask=t.id;render();setTimeout(()=>{flashTask=null;},1300);if(!same)toast("Planned for "+nice(nd).toLowerCase());return;}
+    if(tg.classList.contains("planpanel")){if(t.date){t.date=null;delete t.ord;t.touched=TODAY;render();toast("Back in Your projects, without a day");}return;}
+    if(tg.classList.contains("day")){if(!canDoOn(t,tg.dataset.day))return;t.date=tg.dataset.day;t.touched=TODAY;flashDay=t.date;flashTask=t.id;render();setTimeout(()=>{flashDay=null;flashTask=null;},1300);toast("Scheduled for "+nice(tg.dataset.day).toLowerCase());return;}
+    if(tg.dataset.dropstage){if(t.stage!==tg.dataset.dropstage){t.stage=tg.dataset.dropstage;t.touched=TODAY;render();toast("Moved to "+tg.dataset.dropstage);}return;}return;}
+  if(d.kind==="sched"&&tg.classList.contains("day")){const t=S.tasks.find(x=>x.id===d.id);if(t&&canDoOn(t,tg.dataset.day)){t.date=tg.dataset.day;t.touched=TODAY;render();toast("Scheduled for "+nice(tg.dataset.day).toLowerCase());}}
+}
+document.addEventListener("pointerup",endDrag);
+document.addEventListener("touchmove",e=>{if(drag&&(drag.ghost||drag.mode==="row"||drag.mode==="swipe"))e.preventDefault();},{passive:false});
+document.addEventListener("pointercancel",()=>{document.body.classList.remove("dragon");clearIns();if(drag){clearTimeout(drag.hold);drag.ghost?.remove();drag.el.classList.remove("dragging","held","rowheld");drag.el.style.transform="";drag=null;}});
+function assignLoose(tid,pid){const t=S.tasks.find(x=>x.id===tid),p=projOf(pid);if(!t||!p)return;t.projectId=p.id;t.areaId=p.areaId;t.stage=currentStage(p).name;t.touched=TODAY;render();toast("Moved into "+p.name);checkBoxEmpty();}
+
+/* ================= TUTORIAL ================= */
+let tutActive=false,tutTaskId=null;
+function tutCard(html,free){const L=document.getElementById("layer");let el=L.querySelector(".tut");if(!el){el=document.createElement("div");el.className="tut";L.appendChild(el);}el.classList.toggle("free",!!free);el.innerHTML=`<div class="card stack">${html}</div>`;return el;}
+function tutEnd(){document.querySelector(".tut")?.remove();tutActive=false;S.tutorialDone=true;save();}
+function tutorial(){tutActive=true;tutTaskId=null;stack.length=0;go("home",{},false);
+  tutCard(`<div class="speech">${secCat()}<div><b>Hi, I'm your secretary cat.</b><div class="small">The cats in the yard are your daily habits. But let's start with the thing you came here for.</div></div></div><div class="row between"><button class="link" data-tskip>Skip</button><button class="btn small" data-t1>Let's go</button></div>`);}
+function tutStep1(){const el=tutCard(`<div class="speech">${secCat()}<div><b>What's one small thing you need to do today?</b><div class="small">Anything counts. "Reply to Sarah" counts.</div></div></div><form id="tform" class="row" style="gap:8px"><input type="text" id="tin" placeholder="One small thing" autocomplete="off" aria-label="Your first task" style="flex:1"><button class="send" aria-label="Add">+</button></form><button class="link" data-tskip style="align-self:flex-start">Skip</button>`);setTimeout(()=>el.querySelector("#tin")?.focus(),80);}
+function tutStep2(){stack.length=0;navDir="tab";go("today",{},false);
+  tutCard(`<div class="speech">${secCat()}<div><b>There it is.</b><div class="small">Tap the row to tick it off. That's the whole loop — no setup, no folders.</div></div></div><button class="link" data-tskip style="align-self:flex-start">Skip</button>`,true);}
+function tutFinish(){document.querySelector(".tut")?.remove();tutActive=false;S.tutorialDone=true;
+  const next=CATPOOL.find(([n])=>!S.collected.find(c=>c.name===n));
+  if(next)S.collected.push({name:next[0],color:next[1],where:"Came home with your first task"});
+  save();
+  setTimeout(()=>{party(next?next[0]+" joined your cats!":"First task done!","One task in, one tick, one new friend. The mailbox at Home catches everything else.",undefined,next?next[1]:undefined);},380);}
+
+/* ================= STAGE CONTROLS ================= */
+const dev=document.getElementById("device");
+// v9: iPad landscape only
+function setDev(){const t=Math.min(innerWidth,screen.width||innerWidth)>=820;if(dev.classList.contains("tablet")!==t){dev.classList.toggle("tablet",t);}render();}
+addEventListener("resize",()=>{const t=innerWidth>=820;if(dev.classList.contains("tablet")!==t){dev.classList.toggle("tablet",t);render();}});
+{const lbl=document.getElementById("day-now");const d=new Date(T0);lbl.textContent=(DAYSHIFT?"Test: ":"")+DOW[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()];lbl.classList.toggle("shifted",!!DAYSHIFT);
+  const shift=n=>{try{localStorage.setItem("questapp-dayshift",String(n));}catch(e){}save();location.reload();};
+  document.getElementById("day-prev").onclick=()=>shift(DAYSHIFT-1);document.getElementById("day-next").onclick=()=>shift(DAYSHIFT+1);lbl.onclick=()=>{if(DAYSHIFT)shift(0);};}
+function emptyState(){const s0=seed();return {...s0,dailies:[],areas:s0.areas.filter(a=>a.isHome),projects:[],people:[],tasks:[],events:[],templates:[],notes:[],milestones:[],catVisits:[],mementos:[],homeVisit:null,phist:[],log:[],collected:[],newcat:null,mail:[],weekHistory:[],achievements:[],seed21:true,seed22:true,seed30:true,seed31:true,seed32:true,me:{gender:"f",color:"#8b7bd8",hair:"#2f2a40"},tutorialDone:true,lastRoll:TODAY,reportSeen:null,knobMonday:false};}
+{const eb=document.getElementById("empty-btn");let arm=false,tm;eb.onclick=()=>{if(!arm){arm=true;eb.textContent="Tap again: clears everything";eb.style.background="#fdeadf";eb.style.color="#c24a1f";tm=setTimeout(()=>{arm=false;eb.textContent="Start empty";eb.style.background="";eb.style.color="";},4000);return;}clearTimeout(tm);S=emptyState();stack.length=0;route={name:"home"};save();location.reload();};}
+document.getElementById("reset-btn").onclick=()=>{S=seed();apply21();S.projects.forEach(p=>{if(!p.type)p.type=autoType(p);});S.people.forEach(x=>{if(!x.areas)x.areas=x.areaId?[x.areaId]:[];});S.tutorialDone=true;stack.length=0;route={name:"home"};save();location.reload();};
+setDev();
+if(S.dailyDay!==TODAY){S.dailies.forEach(d=>{d.done=false;d.spot=null;});S.dailyDay=TODAY;S.lastRoll=null;save();}
+S.projects.forEach(p=>{if(!p.type)p.type=autoType(p);});
+S.people.forEach(x=>{if(!x.areas)x.areas=x.areaId?[x.areaId]:[];});
+function apply21(){if(S.seed21)return;S.seed21=true;
+  [["t13",2],["t31",2],["t26",5],["t43",5],["t9",5],["t37",8]].forEach(([tid,n])=>{const t=S.tasks.find(x=>x.id===tid);if(t&&!t.date&&!t.done)t.date=rel(n);});
+  [{id:"e21a",title:"Family dinner",areaId:null,date:rel(2),time:"19:30",end:"21:30",repeat:"none",countdown:false},{id:"e21b",title:"Dentist",areaId:"life",date:rel(5),time:"15:00",end:"16:00",repeat:"none",countdown:false},{id:"e21c",title:"Campus prayer meeting",areaId:"ruf",date:rel(8),time:"18:00",end:"19:30",repeat:"none",countdown:false}].forEach(e=>{if(!S.events.find(x=>x.id===e.id))S.events.push(e);});
+  const t3=S.tasks.find(x=>x.id==="t3");if(t3&&!t3.log)t3.log=[{date:rel(-1),text:"Asked two shops, waiting on the third",by:null}];
+  const t8=S.tasks.find(x=>x.id==="t8");if(t8&&!t8.log)t8.log=[{date:rel(-2),text:"Two quotes in, waiting on the third",by:"Mei"}];
+  const t13=S.tasks.find(x=>x.id==="t13");if(t13&&!t13.log)t13.log=[{date:rel(-5),text:"Printer is slow this week",by:"Aina"}];
+}
+apply21();
+if(!S.seed32){S.seed32=true;S.me=S.me||{gender:"f",color:"#8b7bd8",hair:"#2f2a40"};
+  const byCol={"#f0b27a":"Mochi","#e8d9c4":"Biscuit","#9aa5b8":"Mist","#f4e2b8":"Custard","#6f6a7e":"Smokey","#a9dfbf":"Mint"};
+  S.dailies.forEach(d=>{if(!d.cat){const n=byCol[d.color];d.cat=n&&!S.dailies.some(x=>x.cat===n)?n:null;}});
+  S.dailies.forEach(d=>{if(!d.cat){const f=myCats().find(c=>!S.dailies.some(x=>x.cat===c.name));if(f)d.cat=f.name;}});}
+if(!S.seed31){S.seed31=true;S.projects.filter(x=>x.type==="repeating"&&x.id==="p5").forEach(x=>S.tasks.forEach(t=>{if(t.projectId===x.id)t.every=true;}));const m=S.projects.find(x=>x.id==="p5");if(m){["t17","t18","t19","t65"].forEach(i=>{const t=S.tasks.find(x=>x.id===i);if(t)t.every=true;});
+  if(!S.tasks.find(x=>x.id==="t60"))S.tasks.push({id:"t60",title:"Confirm the booth budget with the director",areaId:"ruf",projectId:"p5",stage:"After",due:rel(4),date:null,done:false,touched:rel(-8),who:null},{id:"t61",title:"Get Daniel's sticker timeline",areaId:"ruf",projectId:"p5",stage:"After",due:null,date:null,done:false,touched:rel(-1),who:"pd"});
+  m.rounds=[{date:wd(2,-2),status:"held",notes:"Merch: printer quotes by Friday.\nBooth: Aina owns flyers; need budget sign-off.\nDecided: tote first, stickers if budget allows.",done:["Send the agenda","Collect updates from the team","Post the minutes"],carried:["Confirm the booth budget with the director"],missed:[]},
+    {date:wd(2,-3),status:"held",notes:"HQ: Mei getting 3 contractor quotes.\nMerch design approved.",done:["Send the agenda","Collect updates from the team","Post the minutes","Approve tote design"],carried:[],missed:[]},
+    {date:wd(2,-4),status:"held",notes:"Short one. Exams week for most of the team.",done:["Send the agenda","Post the minutes"],carried:[],missed:["Collect updates from the team"]}];}}
+if(!S.seed30){S.seed30=true;
+  const _ach=[
+    {cat:"Showing up",name:"Sunday planner",desc:"Plan your week on a Sunday, 5 times",have:5,need:5,earnedOn:rel(-2)},
+    {cat:"Showing up",name:"Early bird",desc:"Tick off a task before 9am on 10 different days",have:10,need:10,earnedOn:rel(-6)},
+    {cat:"Showing up",name:"Week one",desc:"Open the app 7 days in a row",have:7,need:7,earnedOn:rel(-20)},
+    {cat:"Showing up",name:"Month of check-ins",desc:"Check in on every area each week for 4 weeks",have:2,need:4},
+    {cat:"Getting things done",name:"First 50",desc:"Finish 50 tasks",have:50,need:50,earnedOn:rel(-9)},
+    {cat:"Getting things done",name:"Clean sweep",desc:"Finish every task you planned for a week",have:1,need:1,earnedOn:rel(-9)},
+    {cat:"Getting things done",name:"Round keeper",desc:"Keep 25 rounds of a repeating project on time",have:18,need:25},
+    {cat:"Getting things done",name:"Finisher",desc:"Close 5 projects with every task done",have:2,need:5},
+    {cat:"Staying organised",name:"Pile tamer",desc:"Empty the mailbox 10 times",have:4,need:10},
+    {cat:"Staying organised",name:"Nothing loose",desc:"Every task in an area belongs to a project, for a whole week",have:0,need:1},
+    {cat:"Staying organised",name:"Gardener",desc:"Keep 3 areas clear in the same week",have:1,need:3},
+    {cat:"Leading people",name:"Good captain",desc:"Log 20 updates from teammates",have:12,need:20},
+    {cat:"Leading people",name:"No one left idle",desc:"Every teammate in an area has a task, for 2 weeks",have:1,need:2}
+  ];
+  const m=S.projects.find(x=>x.id==="p5");if(m&&!m.eventId)m.eventId="e1";
+}
+if(!S.seed84){S.seed84=true;if(S.cutoff==="18:00")S.cutoff="21:00";}
+if(!S.seed22){S.seed22=true;const m=S.projects.find(x=>x.id==="p5");if(m&&!m.eventDate){m.eventDate=m.roundEnd;m.time="20:00";}}
+{const TB=["auto","morning","day","night"];const tsync=()=>TB.forEach(k=>document.getElementById("tod-"+k).setAttribute("aria-pressed",String((TODSET||"auto")===k)));TB.forEach(k=>{document.getElementById("tod-"+k).onclick=()=>{TODSET=k==="auto"?null:k;tsync();render();};});tsync();}
+const kc=document.getElementById("knob-monday");kc.checked=!!S.knobMonday;kc.onchange=()=>{S.knobMonday=kc.checked;S.reportSeen=null;save();render();toast(kc.checked?"It's Monday now. Your weekly report is in the Journal.":"Back to the real day");};
+const h=(location.hash||"").slice(1);
+if(["home","today","map","mailbox","taskbox","journal","events","notes","settings"].includes(h))route={name:h};
+render();
+if(!S.tutorialDone&&!h)tutorial();
+window.__QA={startProject,draft:()=>draftProj,archSheet,reportSheet,pawState,lookOf,catInfoSheet,closeConfirm,go,S:()=>S,setDev,tutorial,closeSheet,sheet,summaryHTML,areaOf,intoSheet,stageSheet,handSheet,cardMenu,eventSheet,noteSheet,areaSetSheet,swapSheet,party,banner,looseMenu,quickAdd,fileWithUndo,render,route:()=>route,setRoute:r=>{route=r;render();},setToday:m=>{todayMode=m;render();}};
+/* export / import (mobile build) */
+function qDump(){return JSON.stringify({exportedAt:new Date().toISOString(),app:"quest-mobile",state:S});}
+function qModal(html){let o=document.getElementById("qmodal");if(o)o.remove();o=document.createElement("div");o.id="qmodal";
+  o.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(47,42,64,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+  o.innerHTML='<div style="background:#fffdf8;color:#2f2a40;border-radius:20px;padding:18px;width:min(520px,100%);font:15px/1.45 var(--f-body);box-shadow:0 20px 50px -18px rgba(0,0,0,.4)">'+html+'</div>';
+  document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-qclose]"))o.remove();});return o;}
+const QB="padding:11px 16px;border-radius:12px;border:0;font:700 15px var(--f-body);";
+function qApply(txt){let j;try{j=JSON.parse(txt.trim());}catch(e){return "That isn't valid Quest data.";}
+  const st=j&&j.state&&typeof j.state==="object"?j.state:j;
+  if(!st||!Array.isArray(st.areas)||!Array.isArray(st.tasks))return "That file doesn't look like Quest data.";
+  try{localStorage.setItem("questapp-v9-before-import",localStorage.getItem("questapp-v9")||"");localStorage.setItem("questapp-v9",JSON.stringify(st));}catch(e){return "Couldn't save on this device.";}
+  location.reload();return null;}
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#exportdata")){const data=qDump();const name="quest-data-"+TODAY+".json";
+    const o=qModal('<b style="font-size:17px">Export your data</b><div class="small" style="margin:4px 0 12px;color:#6f6884">Save it to Files, AirDrop it, or copy it.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="qshare" style="'+QB+'background:#2f2a40;color:#fff">Save / share file</button><button id="qcopy" style="'+QB+'background:#f0ecfc;color:#7160cc">Copy</button><button data-qclose style="'+QB+'background:none">Close</button></div>');
+    o.querySelector("#qshare").onclick=async()=>{const f=new File([data],name,{type:"application/json"});
+      try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Quest data"});return;}}catch(err){if(err&&err.name==="AbortError")return;}
+      const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();};
+    o.querySelector("#qcopy").onclick=async()=>{try{await navigator.clipboard.writeText(data);o.querySelector("#qcopy").textContent="Copied";}catch(err){o.querySelector("#qcopy").textContent="Couldn't copy";}};
+    return;}
+  if(e.target.closest("#importdata")){qImport();}
+});
+function qImport(first){
+  const o=qModal('<b style="font-size:17px">'+(first?"Welcome to Quest":"Import data")+'</b><div class="small" style="margin:4px 0 12px;color:#6f6884">'+(first?"Bring your tasks over: pick the quest-data.json file you exported on your laptop, or paste its contents.":"This replaces what's on this device. A copy of the current data is kept as a backup.")+'</div><label style="'+QB+'display:block;text-align:center;background:#2f2a40;color:#fff;cursor:pointer">Choose file<input type="file" id="qfile" accept=".json,application/json,text/plain" style="display:none"></label><textarea id="qpaste" placeholder="…or paste here" style="width:100%;height:90px;margin-top:10px;border-radius:12px;border:1px solid #ece5f4;padding:10px;font:13px ui-monospace,monospace"></textarea><div id="qerr" style="color:#d94b4b;font-weight:700;min-height:20px;margin-top:6px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="qgo" style="'+QB+'background:#8b7bd8;color:#fff">Import pasted</button><button data-qclose style="'+QB+'background:none">'+(first?"Start empty":"Cancel")+'</button></div>');
+  const err=m=>{o.querySelector("#qerr").textContent=m||"";};
+  o.querySelector("#qfile").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>err(qApply(String(r.result)));r.readAsText(f);};
+  o.querySelector("#qgo").onclick=()=>err(qApply(o.querySelector("#qpaste").value));}
+if(FIRSTRUN)setTimeout(()=>qImport(true),300);
+/* offline: register the service worker */
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+
+})();
+
+
+</script>
+
+
+
+</body></html>
