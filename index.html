@@ -1160,7 +1160,7 @@ html,body{overflow:hidden}
 /* iOS 26 home-screen app: the system blurs the top ~40pt of the page (scroll edge effect) and we can't switch it off.
    Keep that band empty so nothing readable sits in it. */
 @media (display-mode: standalone){
-  .device,.device.tablet{padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
+  .device,.device.tablet{padding-top:calc(env(safe-area-inset-top,0px) + 56px)}
   .device:not(.tablet) .view{padding-top:8px}
   .device.tablet .view{padding-top:12px}
   .device.tablet .side{padding-top:8px}
