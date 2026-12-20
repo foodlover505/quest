@@ -1165,6 +1165,11 @@ html,body{overflow:hidden}
   .device.tablet .view{padding-top:12px}
   .device.tablet .side{padding-top:8px}
 }
+
+.pwa .device,.pwa .device.tablet{padding-top:calc(env(safe-area-inset-top,0px) + 56px)}
+.pwa .device:not(.tablet) .view{padding-top:8px}
+.pwa .device.tablet .view{padding-top:12px}
+#cbcard input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink)}
 </style>
 
 <div class="stage">
@@ -1410,7 +1415,7 @@ function seed(){
 }
 let S;
 let FIRSTRUN=false;try{const raw=localStorage.getItem("questapp-v9");if(raw)S=JSON.parse(raw);else{S=emptyState();S.name="";FIRSTRUN=true;}}catch(e){S=emptyState();FIRSTRUN=true;}
-const save=()=>{try{localStorage.setItem("questapp-v9",JSON.stringify(S));}catch(e){}};
+const save=()=>{try{localStorage.setItem("questapp-v9",JSON.stringify(S));}catch(e){}cloudQueue();};
 S.visits=(S.visits||0)+1;
 
 /* ---------- art ---------- */
@@ -2531,7 +2536,7 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  <button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Data lives on this device. Export regularly as a backup.</div></div>`;
+  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 20 Dec · 6</div></div>`;
 }
 
 /* ================= RENDER ================= */
@@ -3020,12 +3025,48 @@ document.addEventListener("click",async e=>{
     return;}
   if(e.target.closest("#importdata")){qImport();}
 });
+/* ---- cloud backup: every change is saved as quest-data.json in the private GitHub repo foodlover505/quest-data ---- */
+var CB={api:"https://api.github.com/repos/foodlover505/quest-data/contents/quest-data.json",tokKey:"questapp-backup-token",shaKey:"questapp-backup-sha",atKey:"questapp-backup-at"};
+var cbTimer=null,cbBusy=false,cbAgain=false,cbErr="";
+function cbTok(){try{return localStorage.getItem(CB.tokKey)||"";}catch(e){return "";}}
+function cbReq(method,tok,body,raw){return fetch(CB.api,{method,cache:"no-store",headers:{Authorization:"Bearer "+tok,Accept:raw?"application/vnd.github.raw":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});}
+function b64u(str){const b=new TextEncoder().encode(str);let bin="";for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin);}
+async function cloudFetch(tok){try{const r=await cbReq("GET",tok,null,true);if(r.status===404)return {text:""};if(r.status===401||r.status===403)return {error:"That key didn't work. Check it was copied in full."};if(!r.ok)return {error:"Couldn't reach the backup ("+r.status+")."};return {text:await r.text()};}catch(e){return {error:"No internet connection?"};}}
+function cloudQueue(){if(!cbTok())return;clearTimeout(cbTimer);cbTimer=setTimeout(cloudPush,3000);}
+async function cloudPush(){const tok=cbTok();clearTimeout(cbTimer);cbTimer=null;if(!tok)return;if(cbBusy){cbAgain=true;return;}cbBusy=true;
+  try{let sha=localStorage.getItem(CB.shaKey)||undefined;const body=()=>({message:"Quest backup",content:b64u(qDump()),...(sha?{sha}:{})});
+    let r=await cbReq("PUT",tok,body());
+    if(r.status===409||r.status===422){const g=await cbReq("GET",tok);sha=g.ok?(await g.json()).sha:undefined;r=await cbReq("PUT",tok,body());}
+    if(r.ok){const j=await r.json();localStorage.setItem(CB.shaKey,j.content.sha);localStorage.setItem(CB.atKey,String(Date.now()));cbErr="";}
+    else cbErr=r.status===401||r.status===403?"The backup key stopped working. Paste a new one.":"Last backup failed ("+r.status+"). It will try again on your next change.";
+  }catch(e){cbErr="Offline. It will back up on your next change.";}
+  cbBusy=false;const c=document.getElementById("cbcard");if(c)c.innerHTML=cbCardHTML();if(cbAgain){cbAgain=false;cloudPush();}}
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&cbTimer)cloudPush();});
+addEventListener("pagehide",()=>{if(cbTimer)cloudPush();});
+function cbCardHTML(){const tok=cbTok();let at=0;try{at=+localStorage.getItem(CB.atKey)||0;}catch(e){}
+  const when=at?(()=>{const d=new Date(at);return (dstr(at)===dstr(Date.now())?"today":short(dstr(at)))+", "+fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"));})():"not yet";
+  if(tok)return `<div class="setrow"><span class="small"><b>Cloud backup is on</b><span class="muted" style="display:block">Every change is saved to quest-data.json in your private GitHub repo. Last backup: ${when}.</span>${cbErr?`<span style="display:block;color:var(--ember);font-weight:700">${esc(cbErr)}</span>`:""}</span></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn small soft" id="cbnow">Back up now</button><button class="btn small soft" id="cboff">Turn off</button></div>`;
+  return `<b>Cloud backup</b><div class="small muted" style="margin:2px 0 8px">Data lives on this phone. Turn this on so every change is also saved to quest-data.json in your private GitHub repo, and nothing is lost if you delete the app.</div><input type="password" id="cbtok" placeholder="Backup key (github_pat_…)" autocomplete="off"><div id="cbmsg" class="small" style="color:var(--ember);font-weight:700;min-height:18px;margin-top:4px">${esc(cbErr)}</div><button class="btn small" id="cbon">Turn on</button>`;}
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#cbnow")){e.target.closest("#cbnow").textContent="Backing up…";await cloudPush();return;}
+  if(e.target.closest("#cboff")){try{localStorage.removeItem(CB.tokKey);localStorage.removeItem(CB.shaKey);}catch(x){}cbErr="";document.getElementById("cbcard").innerHTML=cbCardHTML();return;}
+  if(e.target.closest("#cbon")){const k=(document.getElementById("cbtok").value||"").trim();const msg=m=>{const el=document.getElementById("cbmsg");if(el)el.textContent=m;};if(!k)return msg("Paste your backup key first.");msg("Checking…");
+    const t=await cloudFetch(k);if(t.error)return msg(t.error);
+    const keep=()=>{try{localStorage.setItem(CB.tokKey,k);localStorage.removeItem(CB.shaKey);}catch(x){}cbErr="";document.getElementById("cbcard").innerHTML=cbCardHTML();cloudPush();};
+    if(!t.text){keep();return;}
+    let when="";try{when=new Date(JSON.parse(t.text).exportedAt).toLocaleString();}catch(x){}
+    const o=qModal('<b style="font-size:17px">There\'s already a backup</b><div class="small" style="margin:4px 0 12px;color:#6f6884">Saved '+esc(when||"earlier")+'. Which one do you want to keep?</div><div style="display:flex;flex-direction:column;gap:8px"><button id="cbrest" style="'+QB+'background:#8b7bd8;color:#fff">Restore the backup onto this phone</button><button id="cbover" style="'+QB+'background:#2f2a40;color:#fff">Keep this phone\'s data and back it up</button><button data-qclose style="'+QB+'background:none">Cancel</button></div>');
+    o.querySelector("#cbrest").onclick=()=>{try{localStorage.setItem(CB.tokKey,k);}catch(x){}qApply(t.text);};
+    o.querySelector("#cbover").onclick=()=>{o.remove();keep();};}
+});
 function qImport(first){
-  const o=qModal('<b style="font-size:17px">'+(first?"Welcome to Quest":"Import data")+'</b><div class="small" style="margin:4px 0 12px;color:#6f6884">'+(first?"Bring your tasks over: pick the quest-data.json file you exported on your laptop, or paste its contents.":"This replaces what's on this device. A copy of the current data is kept as a backup.")+'</div><label style="'+QB+'display:block;text-align:center;background:#2f2a40;color:#fff;cursor:pointer">Choose file<input type="file" id="qfile" accept=".json,application/json,text/plain" style="display:none"></label><textarea id="qpaste" placeholder="…or paste here" style="width:100%;height:90px;margin-top:10px;border-radius:12px;border:1px solid #ece5f4;padding:10px;font:13px ui-monospace,monospace"></textarea><div id="qerr" style="color:#d94b4b;font-weight:700;min-height:20px;margin-top:6px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="qgo" style="'+QB+'background:#8b7bd8;color:#fff">Import pasted</button><button data-qclose style="'+QB+'background:none">'+(first?"Start empty":"Cancel")+'</button></div>');
+  const o=qModal('<b style="font-size:17px">'+(first?"Welcome to Quest":"Import data")+'</b><div class="small" style="margin:4px 0 12px;color:#6f6884">'+(first?"Bring your tasks over: pick the quest-data.json file you exported on your laptop, or paste its contents.":"This replaces what's on this device. A copy of the current data is kept as a backup.")+'</div>'+(first?'<div style="background:#f4f0ff;border-radius:14px;padding:12px;margin-bottom:12px"><b>Restore from cloud backup</b><div class="small" style="color:#6f6884;margin:2px 0 8px">Paste your backup key to bring everything back.</div><input type="password" id="qcbkey" placeholder="Backup key (github_pat_…)" autocomplete="off" style="width:100%;border-radius:12px;border:1px solid #ece5f4;padding:10px;font:14px var(--f-body)"><button id="qcbgo" style="'+QB+'background:#8b7bd8;color:#fff;width:100%;margin-top:8px">Restore</button></div><div class="small" style="color:#6f6884;margin-bottom:8px">Or bring data from a file:</div>':'')+'<label style="'+QB+'display:block;text-align:center;background:#2f2a40;color:#fff;cursor:pointer">Choose file<input type="file" id="qfile" accept=".json,application/json,text/plain" style="display:none"></label><textarea id="qpaste" placeholder="…or paste here" style="width:100%;height:90px;margin-top:10px;border-radius:12px;border:1px solid #ece5f4;padding:10px;font:13px ui-monospace,monospace"></textarea><div id="qerr" style="color:#d94b4b;font-weight:700;min-height:20px;margin-top:6px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="qgo" style="'+QB+'background:#8b7bd8;color:#fff">Import pasted</button><button data-qclose style="'+QB+'background:none">'+(first?"Start empty":"Cancel")+'</button></div>');
   const err=m=>{o.querySelector("#qerr").textContent=m||"";};
   o.querySelector("#qfile").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>err(qApply(String(r.result)));r.readAsText(f);};
-  o.querySelector("#qgo").onclick=()=>err(qApply(o.querySelector("#qpaste").value));}
+  o.querySelector("#qgo").onclick=()=>err(qApply(o.querySelector("#qpaste").value));
+  const cg=o.querySelector("#qcbgo");if(cg)cg.onclick=async()=>{const k=o.querySelector("#qcbkey").value.trim();if(!k)return err("Paste your backup key first.");err("Restoring…");const t=await cloudFetch(k);if(t.error)return err(t.error);if(!t.text)return err("No backup found yet for that key.");try{localStorage.setItem(CB.tokKey,k);}catch(e){}err(qApply(t.text));};}
 if(FIRSTRUN)setTimeout(()=>qImport(true),300);
+if(navigator.standalone||matchMedia("(display-mode: standalone)").matches)document.documentElement.classList.add("pwa");
 /* offline: register the service worker */
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{});}
 
