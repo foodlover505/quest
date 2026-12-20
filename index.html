@@ -1156,6 +1156,15 @@ html,body{overflow:hidden}
 .chtray{position:absolute;left:18px;right:18px;bottom:2px;height:6px;border-radius:3px;background:#8a5c34}
 .chtray::before{content:"";position:absolute;left:16%;bottom:4px;width:26px;height:5px;border-radius:3px;background:#fdfbf3;transform:rotate(-4deg)}
 .chtray::after{content:"";position:absolute;left:calc(16% + 34px);bottom:4px;width:16px;height:5px;border-radius:3px;background:#ffe08a}
+
+/* iOS 26 home-screen app: the system blurs the top ~40pt of the page (scroll edge effect) and we can't switch it off.
+   Keep that band empty so nothing readable sits in it. */
+@media (display-mode: standalone){
+  .device,.device.tablet{padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
+  .device:not(.tablet) .view{padding-top:8px}
+  .device.tablet .view{padding-top:12px}
+  .device.tablet .side{padding-top:8px}
+}
 </style>
 
 <div class="stage">
