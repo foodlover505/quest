@@ -1171,32 +1171,21 @@ html,body{overflow:hidden}
 .pwa .device.tablet .view{padding-top:12px}
 #cbcard input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink)}
 
-/* Planner on a phone: Today and Your projects side by side, each scrolling on its own */
+/* Planner on a phone with Your projects open: plan on top, projects below, each half scrolls on its own. Text sizes stay the same. */
 .view:has(.phsplit){display:flex;flex-direction:column;overflow:hidden}
 .view:has(.phsplit)>*{flex:none}
-.view .phsplit{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 -8px}
+.view .phsplit{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:10px;margin:0 -6px}
+.phcol{min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:2px 6px 14px}
 .phcol>*{flex:none}
-.phcol .evrow .tag,.phcol .pill.event .tag{display:none}
-.phcol .pill.event{padding:8px 10px}
-.phcol{min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px 2px 16px;border-radius:16px}
-.phcol>.eyebrow{padding:2px 6px 0}
-.phcol .card{padding:10px;border-radius:16px}
-.phcol .planpanel{position:static;max-height:none;overflow:visible;flex:none}
-.phcol .planpanel .hscroll{flex-wrap:wrap;overflow:visible;gap:5px}
-.phcol .planpanel .hscroll .chip{padding:4px 8px!important;font-size:11.5px}
-.phcol .tpill{padding:8px 8px;gap:7px}
-.phcol .tpill .check{width:20px;height:20px;flex:none}
-.phcol .tpill .t b{font-size:13px;line-height:1.25}
-.phcol .tpill .meta{font-size:10.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.phcol .tpill [data-bell]{display:none}
-.phcol .plrow{gap:6px;font-size:13px;align-items:flex-start;padding:5px 0}
-.phcol .plrow .check{margin-top:1px;flex:none}
-.phcol .plrow .datechip{padding:2px 6px!important;font-size:10.5px}
-.phcol .plproj{font-size:12px}
-.phcol .evrow{font-size:12.5px;gap:6px;flex-wrap:wrap}
-.phcol .small.muted{font-size:11px}
-.phcol .wday{grid-template-columns:1fr;gap:4px}
-.phcol .wday .d{display:flex;gap:6px;align-items:baseline}
+.phcol+.phcol{border-top:2px dashed var(--line);padding-top:10px}
+.phcol>.eyebrow{padding:2px 2px 0}
+.phcol .planpanel{position:static;max-height:none;overflow:visible}
+
+/* Calendar: 4 days fill the width; swipe sideways for the next ones */
+.g4wrap{overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-left:48px;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#fff}
+.gweek.g4{overflow:visible;border:0;border-radius:0}
+.g4 .wh:not(.gst){scroll-snap-align:start}
+.g4 .gst{position:sticky;left:0;z-index:3;background:#fff;box-shadow:1px 0 0 var(--line)}
 </style>
 
 <div class="stage">
@@ -1670,7 +1659,7 @@ function overdueList(){return S.tasks.filter(t=>!t.done&&t.due&&daysFrom(t.due)<
 function overdueSheet(){const ts=overdueList();sheet(`<span class="eyebrow">Executive summary</span><h3 style="margin:2px 0 4px">${plural(ts.length,"task")} overdue</h3><p class="small muted" style="margin:0 0 8px">Tick one off, or tap it to change its due date.</p>${ts.map(t=>`<div>${areaTaskRow(t)}<div class="small muted" style="margin:-4px 0 6px 35px">${esc([projOf(t.projectId)?.name,areaName(t.areaId)].filter(Boolean).join(" · "))}</div></div>`).join("")||`<div class="empty">Nothing overdue.</div>`}`);}
 const AREACOL={ruf:"#7160cc",cerc:"#4f9a62",life:"#d9663b",passion:"#3f8fc2"};
 const evCol=e=>e.areaId?(AREACOL[e.areaId]||"#8b7bd8"):"#6f6884";
-let gView="week",gDate=null,gHide={},gTasks=true,gSide=false;
+let gView="days",gDate=null,gHide={},gTasks=true,gSide=false;
 function gStart(){if(!gDate)gDate=TODAY;return gDate;}
 function nextOccFrom(e,from){for(let i=0;i<400;i++){const ds=dstr(parse(from)+i*DAY);if(occursOn(e,ds))return ds;}return null;}
 function origOf(e,ds){const ex=e.exceptions||{};return Object.keys(ex).find(k=>ex[k]===ds)||ds;}
@@ -1703,7 +1692,7 @@ function vCalendar(){
   const base=parse(gStart());const bd=new Date(base);const areas=S.areas.filter(a=>!a.isHome);
   const vis=e=>!gHide[e.areaId||"none"];
   const head=`<div class="row between wrap" style="gap:10px"><div class="row" style="gap:8px"><button class="iconbtn" data-gside aria-label="${gSide?"Hide":"Show"} My calendars" aria-pressed="${gSide}" style="width:34px;height:34px;font-size:16px">☰</button><button class="btn small soft" data-gtoday>Today</button><button class="iconbtn" data-gnav="-1" aria-label="Previous" style="width:34px;height:34px">${I.back}</button><button class="iconbtn" data-gnav="1" aria-label="Next" style="width:34px;height:34px;transform:scaleX(-1)">${I.back}</button><h2 style="margin-left:6px">${gView==="week"?(()=>{const m=base-((bd.getDay()+6)%7)*DAY;return short(dstr(m))+" – "+short(dstr(m+6*DAY));})():gView==="schedule"?"From "+short(gStart()):MON[bd.getMonth()]+" "+bd.getFullYear()}</h2></div>
-  <div class="row" style="gap:8px"><div class="seg2" role="group" aria-label="View">${[["month","Month"],["week","Week"],["schedule","Schedule"]].map(([k,l])=>`<button data-gview="${k}" aria-pressed="${gView===k}">${l}</button>`).join("")}</div><button class="btn small" data-gnew="${gStart()}">+ Create</button></div></div>`;
+  <div class="row" style="gap:8px"><div class="seg2" role="group" aria-label="View">${[["days","4 days"],["week","Week"],["schedule","Schedule"]].map(([k,l])=>`<button data-gview="${k}" aria-pressed="${gView===k}">${l}</button>`).join("")}</div><button class="btn small" data-gnew="${gStart()}">+ Create</button></div></div>`;
   const side=`<div class="gside card"><span class="eyebrow">My calendars</span>${areas.map(a=>`<button class="cal-toggle ${gHide[a.id]?"":"on"}" data-ghide="${a.id}" style="--c:${AREACOL[a.id]||"#8b7bd8"}"><i></i>${esc(a.name)}</button>`).join("")}<button class="cal-toggle ${gHide.none?"":"on"}" data-ghide="none" style="--c:#6f6884"><i></i>No area</button>
   <span class="eyebrow" style="margin-top:6px">Also show</span><button class="cal-toggle ${gTasks?"on":""}" data-gtasks style="--c:var(--ink-soft)"><i></i>Tasks with a day</button>
   <div class="small muted" style="margin-top:6px">Drag an event to another day${gView==="week"?" or time":""}. For a repeating one you choose: this event, this and following, or all. Tap an empty ${gView==="week"?"slot":"day"} to create.${gView==="week"?" Drag a task from the all-day row into a slot to time-block it; drag it back to unblock.":""}</div></div>`;
@@ -1711,11 +1700,11 @@ function vCalendar(){
   if(gView==="month"){const first=new Date(bd.getFullYear(),bd.getMonth(),1);const gs=first.getTime()-((first.getDay()+6)%7)*DAY;const cells=[...Array(42)].map((_,i)=>dstr(gs+i*DAY));
     body=`<div class="gmonth">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<div class="dow">${x}</div>`).join("")}${cells.map(ds=>{const dd=new Date(parse(ds));const evs=eventsOn(ds).filter(vis);const ts=gTasks?S.tasks.filter(t=>t.date===ds&&!t.done):[];
       return `<div class="gcell ${dd.getMonth()!==bd.getMonth()?"out":""} ${ds===TODAY?"today":""}" data-cday="${ds}"><span class="dn">${dd.getDate()}</span>${evs.slice(0,3).map(e=>`<div class="gev ${e.repeat!=="none"?"rep":""}" data-calev="${e.id}|${ds}" style="--c:${evCol(e)}" title="${esc(e.title)}">${e.time?fmtTime(e.time)+" ":""}${esc(e.title)}</div>`).join("")}${evs.length>3?`<span class="cmore">+${evs.length-3} more</span>`:""}${ts.length?`<span class="gtask">☐ ${plural(ts.length,"task")}</span>`:""}</div>`;}).join("")}</div>`;}
-  else if(gView==="week"){const mon=base-((bd.getDay()+6)%7)*DAY;const days=[...Array(7)].map((_,i)=>dstr(mon+i*DAY));const H0=7,H1=23;
-    body=`<div class="gweek"><div class="wh"></div>${days.map(ds=>{const dd=new Date(parse(ds));return `<div class="wh ${ds===TODAY?"today":""}">${DOW[dd.getDay()]} ${dd.getDate()}</div>`;}).join("")}
-    <div class="hr" style="height:auto;border-bottom:1px solid var(--line);font-size:9px;padding:4px">all day</div>${days.map(ds=>{const evs=eventsOn(ds).filter(vis).filter(e=>!e.time);const ts=gTasks?S.tasks.filter(t=>t.date===ds&&!t.done&&!t.time):[];return `<div class="gallday gcol" data-cday="${ds}">${evs.map(e=>`<div class="gev" data-calev="${e.id}|${ds}" style="--c:${evCol(e)}">${esc(e.title)}</div>`).join("")}${ts.map(t=>`<span class="gtask" data-caltask="${t.id}" role="button" tabindex="0" title="Drag into a time slot to block time for it">☐ ${esc(t.title)}</span>`).join("")}</div>`;}).join("")}
-    <div>${[...Array(H1-H0)].map((_,i)=>`<div class="hr">${(H0+i)%12||12}${H0+i<12?"am":"pm"}</div>`).join("")}</div>
-    ${days.map(ds=>{const evs=eventsOn(ds).filter(vis).filter(e=>e.time);return `<div class="gcol">${[...Array((H1-H0)*2)].map((_,k)=>{const m=H0*60+k*30;const hh=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");return `<div class="gslot" data-cslot="${ds}|${hh}"></div>`;}).join("")}${evs.map(e=>{const st=Math.max(H0*60,toMin(e.time)),en=Math.min(H1*60,toMin(e.end||addMin(e.time,60)));return `<div class="gwev" data-calev="${e.id}|${ds}" style="--c:${evCol(e)};top:${(st-H0*60)/30*20}px;height:${Math.max(20,(en-st)/30*20-2)}px">${esc(e.title)}<small>${fmtTime(e.time)}${e.end?" – "+fmtTime(e.end):""}</small></div>`;}).join("")}${gTasks?S.tasks.filter(t=>t.date===ds&&t.time).map(t=>{const st=Math.max(H0*60,toMin(t.time)),en=Math.min(H1*60,toMin(t.end||addMin(t.time,60)));return `<div class="gwtask ${t.done?"done":""}" data-caltask="${t.id}" style="--c:${t.areaId?(AREACOL[t.areaId]||"#8b7bd8"):"#6f6884"};top:${(st-H0*60)/30*20}px;height:${Math.max(20,(en-st)/30*20-2)}px" title="Time block. Drag to move it, or back to the all-day row to unblock">${t.done?"☑":"☐"} ${esc(t.title)}<small>${fmtTime(t.time)}${t.end?" – "+fmtTime(t.end):""}</small></div>`;}).join(""):""}</div>`;}).join("")}</div>`;}
+  else if(gView==="week"||gView==="days"){const mon=base-((bd.getDay()+6)%7)*DAY;const four=gView==="days";const days=four?[...Array(14)].map((_,i)=>dstr(base+i*DAY)):[...Array(7)].map((_,i)=>dstr(mon+i*DAY));const H0=7,H1=23;const st0=four?' gst':'';
+    body=`${four?`<div class="g4wrap">`:""}<div class="gweek${four?" g4":""}"${four?` style="width:calc(48px + ${days.length} * (100% - 48px) / 4);grid-template-columns:48px repeat(${days.length},minmax(0,1fr))"`:""}><div class="wh${st0}"></div>${days.map(ds=>{const dd=new Date(parse(ds));return `<div class="wh ${ds===TODAY?"today":""}">${DOW[dd.getDay()]} ${dd.getDate()}${gView==="days"&&dd.getDate()===1?" "+MON[dd.getMonth()]:""}</div>`;}).join("")}
+    <div class="hr${st0}" style="height:auto;border-bottom:1px solid var(--line);font-size:9px;padding:4px">all day</div>${days.map(ds=>{const evs=eventsOn(ds).filter(vis).filter(e=>!e.time);const ts=gTasks?S.tasks.filter(t=>t.date===ds&&!t.done&&!t.time):[];return `<div class="gallday gcol" data-cday="${ds}">${evs.map(e=>`<div class="gev" data-calev="${e.id}|${ds}" style="--c:${evCol(e)}">${esc(e.title)}</div>`).join("")}${ts.map(t=>`<span class="gtask" data-caltask="${t.id}" role="button" tabindex="0" title="Drag into a time slot to block time for it">☐ ${esc(t.title)}</span>`).join("")}</div>`;}).join("")}
+    <div class="${st0}">${[...Array(H1-H0)].map((_,i)=>`<div class="hr">${(H0+i)%12||12}${H0+i<12?"am":"pm"}</div>`).join("")}</div>
+    ${days.map(ds=>{const evs=eventsOn(ds).filter(vis).filter(e=>e.time);return `<div class="gcol">${[...Array((H1-H0)*2)].map((_,k)=>{const m=H0*60+k*30;const hh=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");return `<div class="gslot" data-cslot="${ds}|${hh}"></div>`;}).join("")}${evs.map(e=>{const st=Math.max(H0*60,toMin(e.time)),en=Math.min(H1*60,toMin(e.end||addMin(e.time,60)));return `<div class="gwev" data-calev="${e.id}|${ds}" style="--c:${evCol(e)};top:${(st-H0*60)/30*20}px;height:${Math.max(20,(en-st)/30*20-2)}px">${esc(e.title)}<small>${fmtTime(e.time)}${e.end?" – "+fmtTime(e.end):""}</small></div>`;}).join("")}${gTasks?S.tasks.filter(t=>t.date===ds&&t.time).map(t=>{const st=Math.max(H0*60,toMin(t.time)),en=Math.min(H1*60,toMin(t.end||addMin(t.time,60)));return `<div class="gwtask ${t.done?"done":""}" data-caltask="${t.id}" style="--c:${t.areaId?(AREACOL[t.areaId]||"#8b7bd8"):"#6f6884"};top:${(st-H0*60)/30*20}px;height:${Math.max(20,(en-st)/30*20-2)}px" title="Time block. Drag to move it, or back to the all-day row to unblock">${t.done?"☑":"☐"} ${esc(t.title)}<small>${fmtTime(t.time)}${t.end?" – "+fmtTime(t.end):""}</small></div>`;}).join(""):""}</div>`;}).join("")}</div>${four?"</div>":""}`;}
   else{const days=[...Array(30)].map((_,i)=>dstr(parse(gStart())+i*DAY));
     body=`<div class="card gagenda">${days.map(ds=>{const evs=eventsOn(ds).filter(vis);const ts=gTasks?S.tasks.filter(t=>t.date===ds&&!t.done):[];if(!evs.length&&!ts.length)return"";return `<div class="gday"><b class="small ${ds===TODAY?"age-ok":""}">${nice(ds)}</b><div class="stack" style="gap:4px">${evs.map(e=>`<button class="row" data-calopen="${e.id}|${ds}" style="border:0;background:none;padding:0;gap:8px;text-align:left"><i style="width:10px;height:10px;border-radius:50%;background:${evCol(e)};display:inline-block;flex:none"></i><span class="small"><b>${e.time?fmtTime(e.time)+" ":""}${esc(e.title)}</b> <span class="muted">${esc(areaName(e.areaId))}${e.repeat!=="none"?" · "+esc(repLabel(e)):""}</span></span></button>`).join("")}${ts.map(t=>`<span class="small muted" data-edittask="${t.id}" role="button" tabindex="0" style="cursor:pointer">☐ ${t.time?fmtTime(t.time)+" ":""}${esc(t.title)}</span>`).join("")}</div></div>`;}).join("")}</div>`;}
   return head+`<div class="${isTab()?"gcal":"stack"} ${gSide?"":"noside"}" style="margin-top:12px">${isTab()&&gSide?side:""}<div style="min-width:0">${body}</div>${!isTab()&&gSide?side:""}</div>`;
@@ -2057,7 +2046,7 @@ function vToday(){
   const odH=od.length?secBox(`<span style="color:var(--ember)">Overdue · ${od.length}</span>`,`<div>${od.map(taskRow).join("")}</div>`):"";
   const tkH=secBox("Tasks",`<div>${items.length?items.map(taskRow).join(""):`<div class="empty" style="padding:10px 4px">Nothing planned for today. Drop a task here.</div>`}</div>${items.length?`<p class="hint">Swipe a task right to finish it. Tap it for details. Hold and drag to move it.</p>`:""}`,"","dropday pilllist",`data-wday="${TODAY}"`);
   const sgH=canSuggest?`<div class="card"><span class="eyebrow">The cat suggests</span>${sugg.map(x=>`<div class="task"><div class="t"><b>${esc(x.t.title)}</b><span class="small muted">${esc(x.why)} · ${esc(areaName(x.t.areaId))}</span></div><button class="btn small soft" data-pull="${x.t.id}">Add</button></div>`).join("")}</div>`:"";
-  if(planOpen&&isPhone())return head+`<div class="phsplit"><div class="phcol"><span class="eyebrow">Today</span>${tkH}${od.length?odH:""}${evs.length?evH:""}</div><div class="phcol">${planPanel()}</div></div>`;
+  if(planOpen&&isPhone())return head+`<div class="phsplit"><div class="phcol">${tkH}${od.length?odH:""}${evs.length?evH:""}</div><div class="phcol">${planPanel()}</div></div>`;
   if(!tab)return head+`<div class="stack" style="padding-bottom:24px">${planOpen?odH+tkH:tkH}${evs.length?evH:""}${cdH}${planOpen?"":odH}${planOpen?planPanel():""}</div>`;
   if(!planOpen){const lft=(evs.length?evH:"")+cdH+odH;return head+(lft?`<div class="stack"><div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start"><div class="stack" style="min-width:0">${lft}</div><div class="stack" style="min-width:0">${tkH}</div></div></div>`:`<div class="stack">${tkH}</div>`);}
   return head+`<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start"><div class="stack" style="min-width:0">${tkH}${evs.length?evH:""}${cdH}</div><div class="stack" style="min-width:0">${odH}${planPanel()}</div></div>`;
@@ -2566,7 +2555,7 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 21 Dec · 9</div></div>`;
+  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 21 Dec · 10</div></div>`;
 }
 
 /* ================= RENDER ================= */
@@ -2653,7 +2642,7 @@ document.addEventListener("click",e=>{
   if(ds.cslot){if(dragJustEnded)return;const [d,t]=ds.cslot.split("|");eventSheet({},{title:"",date:d,time:t,end:addMin(t,60),repeat:"none",areaId:null,countdown:false});return;}
   if(ds.gview){gView=ds.gview;render();return;}
   if("gtoday" in ds){gDate=TODAY;render();return;}
-  if(ds.gnav){const n=+ds.gnav;const d=new Date(parse(gStart()));if(gView==="month"){d.setDate(1);d.setMonth(d.getMonth()+n);gDate=dstr(d.getTime());}else gDate=dstr(parse(gStart())+n*(gView==="week"?7:30)*DAY);render();return;}
+  if(ds.gnav){const n=+ds.gnav;const d=new Date(parse(gStart()));gDate=dstr(parse(gStart())+n*(gView==="week"?7:gView==="days"?4:30)*DAY);render();return;}
   if(ds.gnew){eventSheet({},{title:"",date:ds.gnew,time:"",end:"",repeat:"none",areaId:null,countdown:false});return;}
   if(ds.ghide){gHide[ds.ghide]=!gHide[ds.ghide];render();return;}
   if("gtasks" in ds){gTasks=!gTasks;render();return;}
