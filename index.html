@@ -1129,6 +1129,33 @@ html,body{overflow:hidden}
 .secrow .secbubble::after{left:-6px;bottom:12px;transform:rotate(135deg)}
 .secrow .memvisit{position:relative;transform:none;flex:none;align-self:center;margin-bottom:10px}
 .secrow .memvisit:active{transform:scale(.9)}
+
+/* Countdowns page: a big chalkboard */
+.chalkboard{position:relative;margin:12px 0 18px;padding:18px 16px 26px;border-radius:12px;color:#fdfbf3;
+  background:radial-gradient(120% 60% at 25% 10%,rgba(255,255,255,.07),transparent 60%),radial-gradient(80% 40% at 80% 90%,rgba(255,255,255,.04),transparent 70%),linear-gradient(165deg,#466a59,#36553f 90%);
+  box-shadow:inset 0 0 0 8px #b98352,inset 0 0 0 10px #8a5c34,inset 0 0 22px 10px rgba(0,0,0,.18),0 14px 26px -14px rgba(20,16,40,.6)}
+.chalkboard>*{position:relative}
+.chhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 6px 8px;border-bottom:1.5px dashed rgba(253,251,243,.35)}
+.chhead h2{color:#fdfbf3;font-size:26px;letter-spacing:.03em}
+.chhead span{font-size:12px;font-weight:800;color:#ffe08a;white-space:nowrap}
+.chnote{margin:8px 6px 4px;font-size:12.5px;font-weight:600;color:rgba(253,251,243,.72)}
+.chsec{margin:16px 6px 4px;font:800 10.5px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:rgba(253,251,243,.55)}
+.chrow{display:flex;align-items:center;gap:6px;padding:6px 4px;border-radius:10px}
+.chrow+.chrow{border-top:1px solid rgba(253,251,243,.12)}
+.chopen{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px 2px;text-align:left;color:inherit}
+.chopen:active{opacity:.7}
+.chn{width:62px;flex:none;white-space:nowrap}
+.chn b{font:600 28px/1 var(--f-display);color:#ffe08a}
+.chn b.today{font-size:18px;color:#ffb38a}
+.chn em{font:800 9.5px var(--f-body);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:rgba(253,251,243,.7);margin-left:3px}
+.cht{min-width:0;display:flex;flex-direction:column}
+.cht b{font-size:15px;line-height:1.25;color:#fdfbf3}
+.cht small{font-size:11.5px;font-weight:700;color:rgba(253,251,243,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chpin{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px dashed rgba(253,251,243,.45);background:none;color:rgba(253,251,243,.8);font-size:19px;line-height:1}
+.chpin[aria-pressed="true"]{border-style:solid;border-color:#ffe08a;color:#ffe08a;background:rgba(255,224,138,.1)}
+.chtray{position:absolute;left:18px;right:18px;bottom:2px;height:6px;border-radius:3px;background:#8a5c34}
+.chtray::before{content:"";position:absolute;left:16%;bottom:4px;width:26px;height:5px;border-radius:3px;background:#fdfbf3;transform:rotate(-4deg)}
+.chtray::after{content:"";position:absolute;left:calc(16% + 34px);bottom:4px;width:16px;height:5px;border-radius:3px;background:#ffe08a}
 </style>
 
 <div class="stage">
@@ -1652,9 +1679,15 @@ function vCalendar(){
     body=`<div class="card gagenda">${days.map(ds=>{const evs=eventsOn(ds).filter(vis);const ts=gTasks?S.tasks.filter(t=>t.date===ds&&!t.done):[];if(!evs.length&&!ts.length)return"";return `<div class="gday"><b class="small ${ds===TODAY?"age-ok":""}">${nice(ds)}</b><div class="stack" style="gap:4px">${evs.map(e=>`<button class="row" data-calopen="${e.id}|${ds}" style="border:0;background:none;padding:0;gap:8px;text-align:left"><i style="width:10px;height:10px;border-radius:50%;background:${evCol(e)};display:inline-block;flex:none"></i><span class="small"><b>${e.time?fmtTime(e.time)+" ":""}${esc(e.title)}</b> <span class="muted">${esc(areaName(e.areaId))}${e.repeat!=="none"?" · "+esc(repLabel(e)):""}</span></span></button>`).join("")}${ts.map(t=>`<span class="small muted" data-edittask="${t.id}" role="button" tabindex="0" style="cursor:pointer">☐ ${t.time?fmtTime(t.time)+" ":""}${esc(t.title)}</span>`).join("")}</div></div>`;}).join("")}</div>`;}
   return head+`<div class="${isTab()?"gcal":"stack"} ${gSide?"":"noside"}" style="margin-top:12px">${isTab()&&gSide?side:""}<div style="min-width:0">${body}</div>${!isTab()&&gSide?side:""}</div>`;
 }
-function vCountdowns(){const all=S.events.map(e=>({e,ds:nextOcc(e)})).filter(x=>x.ds).sort((a,b)=>(b.e.countdown?1:0)-(a.e.countdown?1:0)||a.ds.localeCompare(b.ds));const npin=all.filter(x=>x.e.countdown).length;
-  return `<button class="back" data-back>${I.back} Back</button><span class="eyebrow">Home</span><h2>Countdowns</h2><p class="small muted" style="margin:4px 0 12px">Every event counts down. Pin up to 3 to the countdown board on Home (${npin} of 3 pinned). Empty spots on the board fill with whatever's soonest.</p>
-  <div class="card">${all.map(({e,ds},i)=>`<div class="row between" style="padding:10px 0;gap:10px;${i?"border-top:1px solid var(--line)":""}"><button data-calopen="${e.id}|${ds}" style="border:0;background:none;padding:0;text-align:left;flex:1;min-width:0"><b>${esc(e.title)}</b><span class="small muted" style="display:block">${nice(ds)} · ${esc(areaName(e.areaId))}${e.repeat!=="none"?" · next one":""}</span></button><span class="cdb" style="margin:0"><b>${daysFrom(ds)===0?"Today":daysFrom(ds)}</b>${daysFrom(ds)===0?"":daysFrom(ds)===1?"day":"days"}</span><button class="cdpin" data-cdpin="${e.id}" aria-pressed="${!!e.countdown}">${e.countdown?"★ Pinned":"☆ Pin"}</button></div>`).join("")||`<div class="small muted">No events coming up.</div>`}</div>`;}
+function vCountdowns(){const all=S.events.map(e=>({e,ds:nextOcc(e)})).filter(x=>x.ds).sort((a,b)=>a.ds.localeCompare(b.ds));const npin=all.filter(x=>x.e.countdown).length;
+  const row=({e,ds})=>{const n=daysFrom(ds);return `<div class="chrow"><button class="chopen" data-calopen="${e.id}|${ds}"><span class="chn">${n===0?`<b class="today">Today</b>`:`<b>${n}</b><em>${n===1?"day":"days"}</em>`}</span><span class="cht"><b>${esc(e.title)}</b><small>${nice(ds)}${e.areaId?" · "+esc(areaName(e.areaId)):""}${e.repeat!=="none"?" · repeats":""}</small></span></button><button class="chpin" data-cdpin="${e.id}" aria-pressed="${!!e.countdown}" aria-label="${e.countdown?"Unpin "+esc(e.title)+" from the Home board":"Pin "+esc(e.title)+" to the Home board"}">${e.countdown?"★":"☆"}</button></div>`;};
+  const pinned=all.filter(x=>x.e.countdown),rest=all.filter(x=>!x.e.countdown);
+  return `<button class="back" data-back>${I.back} Back</button><div class="chalkboard"><div class="chhead"><h2>Countdown</h2><span>${npin} of 3 on Home</span></div>
+  <p class="chnote">Tap ☆ to pin up to 3 to the board on Home. Empty spots fill with whatever's soonest.</p>
+  ${pinned.length?`<div class="chsec">On the Home board</div>${pinned.map(row).join("")}`:""}
+  ${rest.length?`<div class="chsec">Coming up</div>${rest.map(row).join("")}`:""}
+  ${all.length?"":`<p class="chnote">No events coming up.</p>`}
+  <i class="chtray"></i></div>`;}
 function clearPerson(p){p.areas=[];S.projects.forEach(pr=>pr.people=(pr.people||[]).filter(i=>i!==p.id));S.tasks.forEach(t=>{if(t.who===p.id)t.who=null;});}
 function personInfo(p){const projs=S.projects.filter(pr=>(pr.people||[]).includes(p.id)&&!pr.closed);const open=S.tasks.filter(t=>t.who===p.id&&!t.done);
   return `<div class="small">${p.desc?esc(p.desc):`<span class="muted">No description yet.</span>`}</div>
