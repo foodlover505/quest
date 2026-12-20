@@ -1170,6 +1170,33 @@ html,body{overflow:hidden}
 .pwa .device:not(.tablet) .view{padding-top:8px}
 .pwa .device.tablet .view{padding-top:12px}
 #cbcard input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink)}
+
+/* Planner on a phone: Today and Your projects side by side, each scrolling on its own */
+.view:has(.phsplit){display:flex;flex-direction:column;overflow:hidden}
+.view:has(.phsplit)>*{flex:none}
+.view .phsplit{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 -8px}
+.phcol>*{flex:none}
+.phcol .evrow .tag,.phcol .pill.event .tag{display:none}
+.phcol .pill.event{padding:8px 10px}
+.phcol{min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:2px 2px 16px;border-radius:16px}
+.phcol>.eyebrow{padding:2px 6px 0}
+.phcol .card{padding:10px;border-radius:16px}
+.phcol .planpanel{position:static;max-height:none;overflow:visible;flex:none}
+.phcol .planpanel .hscroll{flex-wrap:wrap;overflow:visible;gap:5px}
+.phcol .planpanel .hscroll .chip{padding:4px 8px!important;font-size:11.5px}
+.phcol .tpill{padding:8px 8px;gap:7px}
+.phcol .tpill .check{width:20px;height:20px;flex:none}
+.phcol .tpill .t b{font-size:13px;line-height:1.25}
+.phcol .tpill .meta{font-size:10.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.phcol .tpill [data-bell]{display:none}
+.phcol .plrow{gap:6px;font-size:13px;align-items:flex-start;padding:5px 0}
+.phcol .plrow .check{margin-top:1px;flex:none}
+.phcol .plrow .datechip{padding:2px 6px!important;font-size:10.5px}
+.phcol .plproj{font-size:12px}
+.phcol .evrow{font-size:12.5px;gap:6px;flex-wrap:wrap}
+.phcol .small.muted{font-size:11px}
+.phcol .wday{grid-template-columns:1fr;gap:4px}
+.phcol .wday .d{display:flex;gap:6px;align-items:baseline}
 </style>
 
 <div class="stage">
@@ -1726,6 +1753,7 @@ function currentStage(p){return p.stages.find(s=>parse(s.start)<=T0&&T0<=parse(s
 const unorganised=()=>S.tasks.filter(t=>!t.areaId&&!t.done);
 const looseInArea=a=>S.tasks.filter(t=>t.areaId===a&&!t.projectId&&!t.done);
 const isTab=()=>true;
+const isPhone=()=>innerWidth<700;
 function occursOn(e,ds){const ex=e.exceptions||{};if(Object.values(ex).includes(ds))return true;if(ds in ex)return false;if(e.until&&ds>e.until)return false;const tt=parse(ds),b=parse(e.date);if(tt<b)return false;if(e.repeat==="none")return ds===e.date;const x=new Date(tt),c=new Date(b);if(e.repeat==="weekly")return x.getDay()===c.getDay();if(e.repeat==="fortnightly")return Math.round((tt-b)/DAY)%14===0;if(e.repeat==="monthly")return x.getDate()===c.getDate();if(e.repeat==="yearly")return x.getDate()===c.getDate()&&x.getMonth()===c.getMonth();return false;}
 const eventsOn=ds=>S.events.filter(e=>occursOn(e,ds)).map(e=>e.ovr&&e.ovr[ds]?{...e,...e.ovr[ds]}:e).sort((a,b)=>(a.time||"00").localeCompare(b.time||"00"));
 function nextOcc(e){for(let i=0;i<400;i++){const ds=rel(i);if(occursOn(e,ds)){if(i===0&&e.end&&toMin(e.end)<nowMin())continue;return ds;}}return null;}
@@ -1873,8 +1901,8 @@ function party(title,sub,areaId,col){
 }
 function banner(title,sub,areaId){if(areaId!==undefined)addMilestone(areaId,title.replace(/!$/,""));const L=document.getElementById("layer");const old=L.querySelector(".bannercard");if(old)old.remove();const el=document.createElement("div");el.className="bannercard";el.setAttribute("role","status");el.innerHTML=`<span class="bic">${catSVG("#f0b27a",false).replace("<svg",'<svg width="42" height="38"')}</span><span class="bt"><b>${esc(title)}</b><span class="small muted">${esc(sub)}</span></span>`;L.appendChild(el);setTimeout(()=>{el.classList.add("bye");setTimeout(()=>el.remove(),320);},3200);}
 let TODSET=null;
-function greeting(){if(TODSET)return TODSET==="morning"?"Morning":TODSET==="day"?"Afternoon":"Evening";const h=new Date().getHours();return h<12?"Morning":h<18?"Afternoon":"Evening";}
-const tod=()=>{if(TODSET)return TODSET;const h=new Date().getHours();return h<11?"morning":h<18?"day":"night";};
+function greeting(){if(TODSET)return TODSET==="morning"?"Morning":TODSET==="day"?"Afternoon":"Evening";const h=new Date().getHours();return h<5?"Evening":h<12?"Morning":h<18?"Afternoon":"Evening";}
+const tod=()=>{if(TODSET)return TODSET;const h=new Date().getHours();return h<5?"night":h<11?"morning":h<18?"day":"night";};
 const BGS=["garden","porch","balcony"];
 const curBg=()=>S.bgMode==="rotate"?BGS[S.visits%3]:S.bgMode;
 
@@ -2015,6 +2043,7 @@ function vToday(){
     const wod=overdueList();const speech=wod.length?secBox(`<span style="color:var(--ember)">Overdue · ${wod.length}</span>`,`<div>${wod.map(taskRow).join("")}</div>`):"";
     if(tab&&!planOpen)return head+`<div class="stack">${wcdH&&speech?`<div class="wtop">${wcdH}${speech}</div>`:wcdH+speech}<div class="weekgrid">${days.map(dayHTML).join("")}</div></div>`;
     const list=`<div class="stack" style="gap:8px">${days.map(dayHTML).join("")}</div>`;
+    if(planOpen&&isPhone())return head+`<div class="phsplit"><div class="phcol"><span class="eyebrow">This week</span>${list}</div><div class="phcol">${planPanel()}</div></div>`;
     return head+(tab?`<div class="wkopen"><div class="wkcol">${wcdH}<div class="wkscroll">${list}</div></div><div class="wkcol">${speech}<div class="wkscroll">${planPanel()}</div></div></div>`:`<div class="stack">${planOpen?speech+wcdH+list:wcdH+speech+list}${planOpen?planPanel():""}</div>`);
   }
   const items=dayTasks(TODAY);const left=items;
@@ -2028,6 +2057,7 @@ function vToday(){
   const odH=od.length?secBox(`<span style="color:var(--ember)">Overdue · ${od.length}</span>`,`<div>${od.map(taskRow).join("")}</div>`):"";
   const tkH=secBox("Tasks",`<div>${items.length?items.map(taskRow).join(""):`<div class="empty" style="padding:10px 4px">Nothing planned for today. Drop a task here.</div>`}</div>${items.length?`<p class="hint">Swipe a task right to finish it. Tap it for details. Hold and drag to move it.</p>`:""}`,"","dropday pilllist",`data-wday="${TODAY}"`);
   const sgH=canSuggest?`<div class="card"><span class="eyebrow">The cat suggests</span>${sugg.map(x=>`<div class="task"><div class="t"><b>${esc(x.t.title)}</b><span class="small muted">${esc(x.why)} · ${esc(areaName(x.t.areaId))}</span></div><button class="btn small soft" data-pull="${x.t.id}">Add</button></div>`).join("")}</div>`:"";
+  if(planOpen&&isPhone())return head+`<div class="phsplit"><div class="phcol"><span class="eyebrow">Today</span>${tkH}${od.length?odH:""}${evs.length?evH:""}</div><div class="phcol">${planPanel()}</div></div>`;
   if(!tab)return head+`<div class="stack" style="padding-bottom:24px">${planOpen?odH+tkH:tkH}${evs.length?evH:""}${cdH}${planOpen?"":odH}${planOpen?planPanel():""}</div>`;
   if(!planOpen){const lft=(evs.length?evH:"")+cdH+odH;return head+(lft?`<div class="stack"><div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start"><div class="stack" style="min-width:0">${lft}</div><div class="stack" style="min-width:0">${tkH}</div></div></div>`:`<div class="stack">${tkH}</div>`);}
   return head+`<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start"><div class="stack" style="min-width:0">${tkH}${evs.length?evH:""}${cdH}</div><div class="stack" style="min-width:0">${odH}${planPanel()}</div></div>`;
@@ -2536,7 +2566,7 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 20 Dec · 8</div></div>`;
+  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 21 Dec · 9</div></div>`;
 }
 
 /* ================= RENDER ================= */
@@ -2879,7 +2909,7 @@ document.addEventListener("pointermove",e=>{
   drag.ghost.style.display="none";const under=document.elementFromPoint(e.clientX,e.clientY);drag.ghost.style.display="";
   document.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));
   const tg=under&&under.closest(TGT);if(tg)tg.classList.add("over");
-  {const sc=under&&under.closest(".wkscroll");if(sc){const r=sc.getBoundingClientRect();if(e.clientY>r.bottom-50)sc.scrollTop+=14;else if(e.clientY<r.top+50)sc.scrollTop-=14;}}
+  {const sc=under&&under.closest(".wkscroll,.phcol");if(sc){const r=sc.getBoundingClientRect();if(e.clientY>r.bottom-50)sc.scrollTop+=14;else if(e.clientY<r.top+50)sc.scrollTop-=14;}}
   clearIns();if(drag.kind==="ptask"&&tg&&tg.dataset.wday){const ip=insPoint(tg,e.clientY,drag.id);if(ip.row)ip.row.classList.add(ip.before?"ins-before":"ins-after");}
 });
 function endDrag(e){
