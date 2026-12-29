@@ -1205,6 +1205,25 @@ html,body{overflow:hidden}
   .edrow{flex-wrap:wrap;row-gap:8px}
   .edrow>.row:last-child{margin-left:44px}
 }
+.impcard{border:1.5px solid var(--line);border-radius:18px;padding:12px 13px;background:#fff}
+.impcard.keep{border-color:#bfe3c7;background:#fbfffb}
+.impcard.skip{opacity:.5}
+.impcard .t{font-weight:800}
+.impdates{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.impdates span{font-size:11px;font-weight:800;background:var(--chip);border-radius:7px;padding:2px 6px;color:var(--ink-soft)}
+.impfit{display:inline-block;font-size:11px;font-weight:800;border-radius:7px;padding:2px 7px;margin-top:7px;background:var(--leaf-soft);color:#2f7a43}
+.impfit.no{background:var(--ember-soft);color:#b4471f}
+.impacts{display:flex;gap:8px;margin-top:10px}.impacts .btn{flex:1}
+.impacts .btn.kon{background:var(--leaf);color:#fff}.impacts .btn.son{background:var(--ink-soft);color:#fff}
+.impmore{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
+.impbar{margin:20px 0 8px}
+.imphead{position:sticky;top:-30px;z-index:5;background:var(--paper);margin:-30px -40px 6px;padding:30px 40px 10px;border-bottom:1px solid var(--line)}
+.imphead h2{margin:0}
+.ordiv{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:12px;font-weight:800}.ordiv:before,.ordiv:after{content:"";flex:1;height:1px;background:var(--line)}
+.loclink{color:var(--lav-deep);font-weight:700;font-size:13px;text-decoration:none;word-break:break-word}
+.evinfo{margin-top:12px;font-size:14px;color:var(--ink);display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--chip);border-radius:14px}.evlbl{display:block;font-size:11px;font-weight:800;color:var(--ink-soft);margin-bottom:2px}.evdesc{white-space:pre-wrap}.evinfo .loclink{font-size:14px}
+.evinfo b{color:var(--ink)}
+textarea{width:100%;min-height:72px;resize:vertical;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink);transition:border-color .15s}textarea:focus{border-color:var(--lav);outline:none}
 </style>
 
 <div class="stage">
@@ -1668,7 +1687,7 @@ function syncLinked(){S.projects.forEach(p=>{if(!p.eventId)return;const e=S.even
   if(p.type==="repeating"){p.roundEnd=n;p.eventDate=n;p.time=e.time;}else if(p.type==="event"){p.due=n;p.eventDate=n;p.time=e.time;}});}
 function occSheet(eid,ds){const e=S.events.find(x=>x.id===eid);if(!e)return;if(e.repeat==="none"){eventSheet({id:eid});return;}
   const linked=S.projects.filter(p=>p.eventId===eid);
-  sheet(`<span class="eyebrow">${esc(repLabel(e))}${e.time?" · "+fmtTime(e.time):""}</span><h3 style="margin:2px 0 4px">${esc(e.title)}</h3><div class="small muted">This one is on ${nice(ds)}.${linked.length?" Linked to "+linked.map(p=>esc(p.name)).join(", ")+", so the project follows any change.":""}</div>
+  sheet(`<span class="eyebrow">${esc(repLabel(e))}${e.time?" · "+fmtTime(e.time):""}</span><h3 style="margin:2px 0 4px">${esc(e.title)}</h3><div class="small muted">This one is on ${nice(ds)}.${linked.length?" Linked to "+linked.map(p=>esc(p.name)).join(", ")+", so the project follows any change.":""}</div>${evInfo(e)}
   <div class="card stack" style="gap:8px;margin-top:12px"><b class="small">Just this one</b><div class="row" style="gap:8px"><input type="date" id="oc_d" value="${ds}" aria-label="Move this one to"><button class="btn small" id="oc_move">Move it</button></div><button class="btn small soft" id="oc_skip" style="align-self:flex-start">Skip this one</button></div>
   <button class="btn soft" id="oc_all" style="margin-top:10px">Edit every one in the series</button>`,el=>el.addEventListener("click",ev=>{const x=ev.target.closest("button");if(!x)return;
     if(x.id==="oc_move"){const nd=el.querySelector("#oc_d").value;if(!nd||nd===ds)return;e.exceptions=e.exceptions||{};const orig=Object.keys(e.exceptions).find(k=>e.exceptions[k]===ds)||ds;e.exceptions[orig]=nd;closeSheet();render();toast("Moved this one to "+nice(nd).toLowerCase());}
@@ -1696,7 +1715,7 @@ function dropEvent(eid,ds,nds,ntime){const e=S.events.find(x=>x.id===eid);if(!e)
   recurChoice("Change recurring event",mode=>done(moveOcc(e,ds,nds,ntime,mode)));}
 function eventPop(eid,ds){const e0=S.events.find(x=>x.id===eid);if(!e0)return;const e=e0.ovr&&e0.ovr[ds]?{...e0,...e0.ovr[ds]}:e0;const linked=S.projects.filter(p=>p.eventId===eid||(p.eventIds||[]).includes(eid));
   sheet(`<div class="row" style="gap:10px"><i style="width:14px;height:14px;border-radius:4px;background:${evCol(e)};display:inline-block"></i><h3>${esc(e.title)}</h3></div>
-  <div class="small" style="margin-top:6px">${nice(ds)}${e.time?" · "+fmtTime(e.time)+(e.end?" – "+fmtTime(e.end):""):" · all day"}</div><div class="small muted">${esc(repLabel(e0))} · ${esc(areaName(e.areaId))}${e0.countdown?" · counting down":""}</div>
+  <div class="small" style="margin-top:6px">${nice(ds)}${e.time?" · "+fmtTime(e.time)+(e.end?" – "+fmtTime(e.end):""):" · all day"}</div><div class="small muted">${esc(repLabel(e0))} · ${esc(areaName(e.areaId))}${e0.countdown?" · counting down":""}</div>${evInfo(e)}
   ${linked.length?`<div class="small" style="margin-top:6px">Linked project${linked.length>1?"s":""}: ${linked.map(p=>`<button class="link small" data-close-proj="${p.id}">${esc(p.name)}</button>${p.eventId===eid?" (main)":""}`).join(", ")}</div>`:""}
   <div class="row wrap" style="gap:8px;margin-top:14px"><button class="btn small" id="ep_edit">Edit</button>${e0.repeat!=="none"?`<button class="btn small soft" id="ep_one">Move or skip this one</button>`:""}<button class="btn small soft" id="ep_cd">${e0.countdown?"Unpin from countdown board":"Pin to countdown board"}</button><button class="link small" id="ep_del" style="color:var(--ember);margin-left:auto">Delete</button></div>`,
   el=>el.addEventListener("click",ev=>{const x=ev.target.closest("button");if(!x)return;
@@ -2435,17 +2454,19 @@ function areaChips(cur,gs,attr,withNone){return [...S.areas.filter(a=>!a.archive
 function eventSheet(o,preset){
   const ex=o.id?S.events.find(e=>e.id===o.id):null;
   const w=parseWhen(o.title||"");
-  let st=preset||{title:ex?ex.title:o.title||"",date:ex?ex.date:w.date||rel(2),time:ex?ex.time:w.time||"",end:ex?ex.end:(w.time?addMin(w.time,60):""),repeat:ex?ex.repeat:"none",until:ex?ex.until||"":"",areaId:ex?ex.areaId:(o.areaId??null),countdown:ex?ex.countdown:false};
+  let st=preset||{title:ex?ex.title:o.title||"",date:ex?ex.date:w.date||rel(2),time:ex?ex.time:w.time||"",end:ex?ex.end:(w.time?addMin(w.time,60):""),repeat:ex?ex.repeat:"none",until:ex?ex.until||"":"",areaId:ex?ex.areaId:(o.areaId??null),countdown:ex?ex.countdown:false,address:ex?ex.address||"":"",desc:ex?ex.desc||"":""};
   const full=()=>S.events.filter(e=>e.countdown&&e!==ex).length>=3;
   const draw=()=>`<span class="eyebrow">${ex?"Edit event":o.fromMail?"Into events":"New event"}</span>
     ${o.fromMail?`<h3 style="margin:4px 0 4px">${esc(st.title)}</h3>${w.date?`<p class="small" style="margin:0 0 8px;color:var(--lav);font-weight:800">Picked up “${esc(nice(w.date))}${w.time?" "+fmtTime(w.time):""}” from what you typed.</p>`:""}`:`<label class="field" style="margin:6px 0 8px">What<input type="text" id="et_t" value="${esc(st.title)}" placeholder="e.g. Cell group"></label>`}
     <label class="field">Day<input type="date" id="et_d" value="${st.date}"></label><div class="row" style="margin-top:8px"><label class="field" style="flex:1">From<input type="time" id="et_s" value="${st.time}"></label><label class="field" style="flex:1">To<input type="time" id="et_e" value="${st.end}"></label></div>
     <p class="small muted" style="margin:4px 0 0">No end time? It's set to 1 hour.</p>
     <span class="small" style="font-weight:800;display:block;margin-top:10px">Repeats</span><div class="row wrap" style="margin:6px 0 10px">${Object.entries(REP).map(([k,l])=>`<button class="chip ${st.repeat===k?"on":""}" data-rep="${k}" style="padding:8px 12px">${l}</button>`).join("")}</div>${st.repeat!=="none"?`<label class="field" style="margin:-2px 0 10px">Repeats until <span class="muted" style="font-weight:600">(optional, leave empty to keep going)</span><input type="date" id="et_u" value="${st.until||""}" min="${st.date}"></label>`:""}
+    <label class="field" style="margin:0 0 4px">Location<input type="text" id="et_a" value="${esc(st.address)}" placeholder="Place or map link"></label>${st.address?`<div style="margin:0 0 8px">${locLink(st.address)}</div>`:'<div style="height:4px"></div>'}
+    <label class="field" style="margin:0 0 10px">Description<textarea id="et_n">${esc(st.desc)}</textarea></label>
     <span class="small" style="font-weight:800">Area</span><div class="row wrap" style="margin:6px 0 10px">${areaChips(st.areaId,o.fromMail?o.areaId:null,"earea",true)}</div>
     <div class="row between card" style="${full()&&!st.countdown?"opacity:.55":""}"><div><b class="small">Pin to countdown board</b><div class="small muted">${full()&&!st.countdown?"Your 3 countdowns are full. Tap to swap one out.":"Shows on the countdown board at Home"}</div></div><button class="toggle" id="ecd" aria-pressed="${st.countdown}" aria-label="Count down"></button></div>
     <button class="btn" id="ke" style="margin-top:12px">${ex?"Save":"Add the event"}</button>`;
-  sheet(draw(),el=>{const keep=()=>{const q=s=>el.querySelector(s);if(q("#et_t"))st.title=q("#et_t").value;st.date=q("#et_d").value;st.time=q("#et_s").value;st.end=q("#et_e").value;if(q("#et_u"))st.until=q("#et_u").value;};
+  sheet(draw(),el=>{const keep=()=>{const q=s=>el.querySelector(s);if(q("#et_t"))st.title=q("#et_t").value;st.date=q("#et_d").value;st.time=q("#et_s").value;st.end=q("#et_e").value;if(q("#et_u"))st.until=q("#et_u").value;if(q("#et_a"))st.address=q("#et_a").value.trim();if(q("#et_n"))st.desc=q("#et_n").value.trim();};
     el.addEventListener("click",e=>{const x=e.target.closest("button");if(!x)return;keep();
       if(x.dataset.rep){st.repeat=x.dataset.rep;el.innerHTML=draw();return;}
       if("earea" in x.dataset){st.areaId=x.dataset.earea||null;el.innerHTML=draw();return;}
@@ -2575,14 +2596,223 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 29 Dec · 13</div></div>`;
+  ${calCardHTML()}<button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 29 Dec · calendar importer</div></div>`;
 }
+
+/* ================= TEST BUILD: CALENDAR IMPORTER ================= */
+const REPN={none:"Doesn't repeat",weekly:"Every week",fortnightly:"Every 2 weeks",monthly:"Every month",yearly:"Every year"};
+/* ---- .ics reader: events from today to 120 days ahead ---- */
+function icsParse(text,TODAY_S,DAYS){
+  const DAYMS=86400000;
+  const lines=text.replace(/\r\n[ \t]/g,"").replace(/\n[ \t]/g,"").split(/\r?\n/);
+  const unesc=v=>v.replace(/\\n/gi,"\n").replace(/\\,/g,",").replace(/\\;/g,";").replace(/\\\\/g,"\\");
+  let name="",cur=null;const raw=[];
+  for(const l of lines){
+    if(l==="BEGIN:VEVENT"){cur={};continue;}
+    if(l==="END:VEVENT"){if(cur)raw.push(cur);cur=null;continue;}
+    const i=l.indexOf(":");if(i<0)continue;
+    const left=l.slice(0,i),val=l.slice(i+1);const [key,...ps]=left.split(";");const p={};ps.forEach(x=>{const j=x.indexOf("=");p[x.slice(0,j)]=x.slice(j+1);});
+    if(!cur){if(key==="X-WR-CALNAME")name=unesc(val);continue;}
+    if(key==="DTSTART"||key==="DTEND"||key==="RECURRENCE-ID")cur[key]={val,p};
+    else if(key==="EXDATE")(cur.EXDATE=cur.EXDATE||[]).push(...val.split(","));
+    else if(key==="RRULE")cur.RRULE=val;
+    else cur[key]=unesc(val);
+  }
+  const pad=n=>String(n).padStart(2,"0");
+  const ds=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  function dt(o){if(!o)return null;const v=o.val;
+    if(o.p.VALUE==="DATE"||/^\d{8}$/.test(v)){const d=new Date(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8));return {d,time:"",allday:true};}
+    const m=v.match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)?(Z?)/);if(!m)return null;
+    const t=m[7]?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])):new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);
+    return {d:new Date(t.getFullYear(),t.getMonth(),t.getDate()),time:pad(t.getHours())+":"+pad(t.getMinutes()),allday:false,ms:t.getTime()};}
+  const keyOf=o=>{const x=dt(o);return x?ds(x.d):"";};
+  const from=new Date(TODAY_S+"T00:00:00"),to=new Date(from.getTime()+DAYS*DAYMS);
+  const inWin=d=>d>=from&&d<to;
+  const over={};raw.filter(e=>e["RECURRENCE-ID"]).forEach(e=>{(over[e.UID]=over[e.UID]||{})[keyOf(e["RECURRENCE-ID"])]=e;});
+  const out=[];
+  const push=(e,s,rr)=>{if(String(e.STATUS||"").toUpperCase()==="CANCELLED")return;const st=s,en=dt(e.DTEND);
+    let end="";if(!st.allday){if(en&&!en.allday){end=en.time;}}
+    out.push({uid:e.UID||"",title:(e.SUMMARY||"(No title)").trim(),date:ds(st.d),time:st.time,end,loc:(e.LOCATION||"").trim(),desc:(e.DESCRIPTION||"").trim().slice(0,300),rrule:rr||""});};
+  const DOWS=["SU","MO","TU","WE","TH","FR","SA"];
+  raw.filter(e=>!e["RECURRENCE-ID"]&&e.DTSTART).forEach(e=>{
+    const s=dt(e.DTSTART);if(!s)return;
+    if(!e.RRULE){if(inWin(s.d))push(e,s,"");return;}
+    const R={};e.RRULE.split(";").forEach(x=>{const [a,b]=x.split("=");R[a]=b;});
+    const iv=+(R.INTERVAL||1),cnt=R.COUNT?+R.COUNT:Infinity;
+    const until=R.UNTIL?R.UNTIL.slice(0,8):null;
+    const ex=new Set((e.EXDATE||[]).map(v=>v.slice(0,4)+"-"+v.slice(4,6)+"-"+v.slice(6,8)));
+    const byday=(R.BYDAY||"").split(",").filter(Boolean);const bymd=(R.BYMONTHDAY||"").split(",").filter(Boolean).map(Number);
+    const s0=s.d,wk0=new Date(s0.getTime()-((s0.getDay()+6)%7)*DAYMS);
+    let n=0;
+    for(let d=new Date(s0);d<to&&n<cnt;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){
+      const key=ds(d);if(until&&key.replace(/-/g,"")>until)break;
+      const diff=Math.round((d-s0)/DAYMS);let ok=false;
+      if(R.FREQ==="DAILY")ok=diff%iv===0;
+      else if(R.FREQ==="WEEKLY"){const wk=Math.floor(Math.round((d-wk0)/DAYMS)/7);ok=wk%iv===0&&(byday.length?byday.includes(DOWS[d.getDay()]):d.getDay()===s0.getDay());}
+      else if(R.FREQ==="MONTHLY"){const md=(d.getFullYear()-s0.getFullYear())*12+d.getMonth()-s0.getMonth();if(md%iv===0){
+        if(bymd.length)ok=bymd.includes(d.getDate());
+        else if(byday.length)ok=byday.some(b=>{const m=b.match(/^(-?\d)?([A-Z]{2})$/);if(!m||DOWS[d.getDay()]!==m[2])return false;if(!m[1])return true;const k=+m[1];if(k>0)return Math.ceil(d.getDate()/7)===k;const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return Math.ceil((dim-d.getDate()+1)/7)===-k;});
+        else ok=d.getDate()===s0.getDate();}}
+      else if(R.FREQ==="YEARLY")ok=(d.getFullYear()-s0.getFullYear())%iv===0&&d.getMonth()===s0.getMonth()&&d.getDate()===s0.getDate();
+      if(!ok)continue;n++;
+      if(ex.has(key))continue;
+      const o=over[e.UID]&&over[e.UID][key];
+      if(o){const os=dt(o.DTSTART);if(os&&inWin(os.d))push(o,os,e.RRULE);continue;}
+      if(inWin(d))push(e,{...s,d},e.RRULE);
+    }
+  });
+  out.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  return {name,events:out};
+}
+
+
+/* location: a link opens as is; a place opens the phone's map app */
+const isLink=v=>/^https?:\/\//i.test(v)||/^[\w-]+(\.[\w-]+)+\/\S*$/.test(v)||/^[\w-]+\.(com|my|org|net|app|gl|io)(\/\S*)?$/i.test(v);
+function mapURL(v){v=(v||"").trim();if(!v)return"";if(isLink(v))return /^https?:/i.test(v)?v:"https://"+v;
+  const apple=/iPhone|iPad|Macintosh/.test(navigator.userAgent);return apple?"https://maps.apple.com/?q="+encodeURIComponent(v):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(v);}
+const locLink=v=>v?`<a class="loclink" href="${esc(mapURL(v))}" target="_blank" rel="noopener">📍 ${esc(v)}</a>`:"";
+function evInfo(e){const L=e.address||"";if(!L&&!e.desc)return"";return `<div class="evinfo">${L?`<div><span class="evlbl">Location</span>${locLink(L)}</div>`:""}${e.desc?`<div><span class="evlbl">Description</span><span class="evdesc">${esc(e.desc)}</span></div>`:""}</div>`;}
+function cals(){S.cals=S.cals||{};return S.cals;}
+function addCal(name,events,link){const cid=(name||"calendar").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"calendar";
+  const prev=cals()[cid];const area=(liveAreas().find(a=>a.name.toLowerCase()===String(name).toLowerCase().split(" ")[0])||{}).id||null;
+  cals()[cid]={name:name||"Calendar",link:link||"",events,area:prev?prev.area:area,dec:prev?prev.dec:{},done:prev?prev.done:{},checked:TODAY};return cid;}
+function rruleText(r,e){const R={};r.split(";").forEach(x=>{const [a,b]=x.split("=");R[a]=b;});const t=e.time?fmtTime(e.time)+(e.end?"–"+fmtTime(e.end):""):"All day";
+  const D={SU:"Sunday",MO:"Monday",TU:"Tuesday",WE:"Wednesday",TH:"Thursday",FR:"Friday",SA:"Saturday"};const iv=+(R.INTERVAL||1);const by=(R.BYDAY||"").split(",").filter(Boolean);
+  let s="Repeats";
+  if(R.FREQ==="DAILY")s=iv>1?"Every "+iv+" days":"Every day";
+  else if(R.FREQ==="WEEKLY"){const days=(by.length?by:[["SU","MO","TU","WE","TH","FR","SA"][new Date(parse(e.date)).getDay()]]).map(x=>D[x]);s=(iv===2?"Every other ":iv>2?"Every "+iv+" weeks on ":"Every ")+(days.length>1?days.map(x=>x.slice(0,3)).join(", "):days[0]);}
+  else if(R.FREQ==="MONTHLY"){const m=by[0]&&by[0].match(/^(-?\d)([A-Z]{2})$/);s=m?(m[1]==="-1"?"Last ":["","1st ","2nd ","3rd ","4th ","5th "][+m[1]])+D[m[2]]+" of every month":"Every month on the "+new Date(parse(e.date)).getDate();}
+  else if(R.FREQ==="YEARLY")s="Every year · "+short(e.date);
+  return s+" · "+t;}
+function calGroups(c){
+  const ev=(c.events||[]).map((e,i)=>({...e,i})).filter(e=>e.date>=TODAY);
+  const out=[],used=new Set(),byUid={};
+  ev.filter(e=>e.rrule).forEach(e=>(byUid[e.uid]=byUid[e.uid]||[]).push(e));
+  Object.entries(byUid).forEach(([uid,all])=>{
+    const tc={};all.forEach(e=>tc[e.title]=(tc[e.title]||0)+1);const main=Object.keys(tc).sort((a,b)=>tc[b]-tc[a])[0];
+    const list=all.filter(e=>e.title===main);const e=list[0],r=e.rrule;
+    list.forEach(x=>used.add(x.i));
+    if(/FREQ=YEARLY/.test(r)&&!e.time)return; /* public holidays: never */
+    const one=(r.match(/BYDAY=([A-Z,]+)/)||[,""])[1].split(",").length<=1;
+    const until=(r.match(/UNTIL=(\d{4})(\d\d)(\d\d)/)||[]).slice(1).join("-");
+    let q=null;
+    if(/FREQ=WEEKLY/.test(r)&&one&&/INTERVAL=2(;|$)/.test(r))q="fortnightly";
+    else if(/FREQ=WEEKLY/.test(r)&&one&&!/INTERVAL=[2-9]/.test(r))q="weekly";
+    else if(/FREQ=MONTHLY/.test(r)&&!/BYDAY|INTERVAL=[2-9]/.test(r))q="monthly";
+    else if(/FREQ=YEARLY/.test(r)&&!/INTERVAL=[2-9]/.test(r))q="yearly";
+    out.push({id:"u:"+uid,kind:"repeat",title:main,q,until,list,first:e});
+  });
+  ev.filter(e=>!used.has(e.i)).forEach(e=>out.push({id:"o:"+e.uid+":"+e.date,kind:"once",title:e.title,q:null,until:"",list:[e],first:e}));
+  return out.sort((a,b)=>a.first.date.localeCompare(b.first.date)||(a.first.time||"").localeCompare(b.first.time||""));
+}
+const gRule=g=>{const e=g.first;const t=e.time?fmtTime(e.time)+(e.end?"–"+fmtTime(e.end):""):"All day";return g.kind==="once"?nice(e.date)+" · "+t:rruleText(e.rrule,e);};
+let IC=null; /* calendar being sorted */
+const gd=g=>IC.dec[g.id]||{};
+const gRep=g=>gd(g).rep??(g.q||"none");
+const gUntil=g=>gd(g).until??g.until;
+const gAddr=g=>gd(g).addr??g.first.loc;
+const gDesc=g=>gd(g).desc??g.first.desc;
+const gName=g=>{const n=gd(g).name;return n!=null&&n.trim()?n.trim():g.title;};
+const gArea=g=>{const d=gd(g);return d.area!==undefined?d.area:IC.area;};
+const pinnedNow=()=>S.events.filter(e=>e.countdown).length;
+const pinnedNew=()=>calGroups(IC).filter(g=>gd(g).c==="keep"&&gd(g).cd&&!IC.done[g.id]).length;
+function calCardHTML(){return `<button class="card row between" data-impgo style="text-align:left;width:100%"><b>Calendar Importer</b><span aria-hidden="true">›</span></button>`;}
+function impCard(g){
+  const d=gd(g),c=d.c||"",e=g.first,r=gRep(g),ar=gArea(g);
+  const full=pinnedNow()+pinnedNew()>=3&&!d.cd;
+  const more=c!=="keep"?"":`<div class="impmore">
+    <label class="field">Name<input type="text" data-impf="name" value="${esc(gd(g).name??g.title)}"></label>
+    <span class="small" style="font-weight:800">Repeats</span>
+    <div class="row wrap" style="gap:6px">${Object.entries(REPN).map(([k,l])=>`<button class="chip ${r===k?"on":""}" data-imprep="${k}" style="padding:6px 10px">${l}</button>`).join("")}</div>
+    ${g.kind==="repeat"&&!g.q&&r==="none"?`<div class="small muted">Each date comes in as its own event.</div>`:""}
+    ${g.kind==="repeat"&&g.q&&r==="none"?`<div class="small muted">Only the next one, ${nice(e.date)}.</div>`:""}
+    ${r!=="none"?`<label class="field">Repeats until<input type="date" data-impf="until" value="${esc(gUntil(g)||"")}" min="${e.date}"></label>`:""}
+    <label class="field">Location<input type="text" data-impf="addr" value="${esc(gAddr(g))}" placeholder="Place or map link"></label>
+    <label class="field">Description<textarea data-impf="desc">${esc(gDesc(g))}</textarea></label>
+    <span class="small" style="font-weight:800">Area</span>
+    <div class="row wrap" style="gap:6px">${liveAreas().map(a=>`<button class="chip ${ar===a.id?"on":""}" data-imparea="${a.id}" style="padding:6px 10px">${esc(a.name)}</button>`).join("")}<button class="chip ${ar===null?"on":""}" data-imparea="" style="padding:6px 10px">No area</button></div>
+    <div class="row between" style="${full?"opacity:.55":""}"><span><b class="small">Pin to countdown board</b>${full?`<span class="small muted" style="display:block">3 already pinned</span>`:""}</span><button class="toggle" data-impcd aria-pressed="${!!d.cd}" ${full?"disabled":""} aria-label="Pin to countdown board"></button></div>
+  </div>`;
+  return `<div class="impcard ${c}" data-impg="${esc(g.id)}"><div class="t">${esc(gName(g))}</div><div class="small muted">${esc(gRule(g))}</div>
+  <div class="impacts"><button class="btn small soft ${c==="keep"?"kon":""}" data-impc="keep">Keep</button><button class="btn small soft ${c==="skip"?"son":""}" data-impc="skip">Skip</button></div>${more}</div>`;
+}
+let impErr="",impIcs="",impLinkVal="";
+/* a Google "embed" or "share" link -> its public .ics address */
+function icsURL(v){v=v.trim();if(/^webcal:/i.test(v))v=v.replace(/^webcal:/i,"https:");
+  const m=v.match(/[?&](?:src|cid)=([^&#]+)/);if(/calendar\.google\.com/.test(v)&&m&&!/\.ics/.test(v)){let id=decodeURIComponent(m[1]);if(/cid=/.test(v)&&!/@/.test(id)){try{id=atob(id.replace(/-/g,"+").replace(/_/g,"/"));}catch(e){}}return "https://calendar.google.com/calendar/ical/"+encodeURIComponent(id)+"/public/basic.ics";}
+  return v;}
+async function impLink(v){if(!v){impErr="Paste a calendar link first.";impIcs="";render();return;}
+  const u=icsURL(v);impErr="Checking…";impIcs="";render();
+  try{const r=await fetch(u);if(!r.ok)throw 0;const txt=await r.text();if(!/BEGIN:VCALENDAR/.test(txt))throw 0;
+    const p=icsParse(txt,TODAY,120);const cid=addCal(p.name||"Calendar",p.events,v);impErr="";go("importCal",{cal:cid});}
+  catch(e){impErr="Google doesn't let Quest open this link directly. Tap Get the .ics file, save it to Files, then tap Choose an .ics file.";impIcs=u;render();}}
+function vImportCal(){
+  if(!route.cal||!cals()[route.cal]){
+    const list=Object.entries(cals());
+    return `<button class="back" data-back>${I.back} Settings</button><h2 style="margin-bottom:14px">Calendar Importer</h2>
+    <div class="stack">
+      <label class="field">Calendar link<input type="text" inputmode="url" autocapitalize="off" autocorrect="off" id="implink" value="${esc(impLinkVal)}" placeholder="Paste a calendar link"></label>
+      <button class="btn" data-impcheck>Import from link</button>
+      <div class="ordiv"><span>or</span></div>
+      <label class="btn soft" style="text-align:center;cursor:pointer">Choose an .ics file<input type="file" id="impfile" accept=".ics,text/calendar" hidden></label>
+      ${impErr?`<div class="small" style="color:var(--danger)">${esc(impErr)}</div>`:""}
+      ${list.length?`<span class="eyebrow" style="margin-top:10px">Your calendars</span>${list.map(([cid,c])=>{const left=calGroups(c).filter(g=>!c.done[g.id]).length;return `<button class="card row between" data-impopen="${esc(cid)}" style="text-align:left;width:100%"><span><b class="small">${esc(c.name)}</b>${left?`<span class="small muted" style="display:block">${left} new</span>`:""}</span><span aria-hidden="true">›</span></button>`;}).join("")}`:""}
+      ${impIcs?`<a class="btn soft" href="${esc(impIcs)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Get the .ics file</a>`:""}
+    </div>`;}
+  IC=cals()[route.cal];
+  const all=calGroups(IC),todo=all.filter(g=>!IC.done[g.id]);
+  const keep=todo.filter(g=>gd(g).c==="keep");
+  const sec=(k,name)=>{const gs=todo.filter(g=>g.kind===k);if(!gs.length)return"";
+    return `<div class="row between" style="margin:16px 0 8px"><span class="eyebrow">${name}</span></div><div class="stack" style="gap:8px">${gs.map(impCard).join("")}</div>`;};
+  const areaRow=`<span class="small" style="font-weight:800">Assign all events below to…</span><div class="row wrap" style="gap:6px;margin-top:6px">${liveAreas().map(a=>`<button class="chip ${IC.area===a.id?"on":""}" data-impdef="${a.id}" style="padding:6px 10px">${esc(a.name)}</button>`).join("")}<button class="chip ${IC.area===null?"on":""}" data-impdef="" style="padding:6px 10px">No area</button></div>`;
+  const body=todo.length?`${areaRow}${sec("repeat","Repeating")}${sec("once","One-off")}`:`<div class="card" style="text-align:center"><b>Nothing new</b></div>`;
+  const n=keep.length;
+  return `<div class="imphead"><button class="back" data-back style="margin-bottom:2px">${I.back} Calendar Importer</button><h2>${esc(IC.name)}</h2></div>
+  ${body}
+  ${todo.length?`<div class="impbar"><button class="btn" data-impadd ${n?"":"disabled"} style="width:100%">${n?`Add ${n} to Quest`:"Add to Quest"}</button></div>`:""}`;
+}
+function impRender(){const v=document.getElementById("view");const y=v.scrollTop;render();v.scrollTop=y;}
+function impAdd(){
+  const todo=calGroups(IC).filter(g=>!IC.done[g.id]);let n=0;const cid=route.cal;
+  todo.forEach(g=>{const d=gd(g);
+    if(d.c==="skip"){IC.done[g.id]="skip";return;}
+    if(d.c!=="keep")return;
+    const r=gRep(g),base={areaId:gArea(g),countdown:!!d.cd,address:(gAddr(g)||"").trim(),desc:(gDesc(g)||"").trim(),src:{cal:cid,uid:g.first.uid}};
+    const mk=e=>({id:id("e"),title:g.kind==="once"||gd(g).name?gName(g):e.title,date:e.date,time:e.time||"",end:e.time?(e.end||addMin(e.time,60)):"",...base});
+    if(r!=="none"){S.events.push({...mk(g.first),title:gName(g),repeat:r,until:gUntil(g)||null});n++;}
+    else if(g.kind==="repeat"&&!g.q){g.list.forEach(e=>{S.events.push({...mk(e),repeat:"none",until:null});n++;});}
+    else{S.events.push({...mk(g.first),repeat:"none",until:null});n++;}
+    IC.done[g.id]="added";});
+  stack.length=0;route={name:"settings"};go("calendar",{},true);toast(`Added ${n} event${n===1?"":"s"}`);
+}
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-impgo],[data-impcheck],[data-impopen],[data-impc],[data-imprep],[data-imparea],[data-impdef],[data-impcd],[data-impskipall],[data-impadd]");if(!b)return;
+  ev.stopPropagation();
+  const ds=b.dataset,gid=b.closest("[data-impg]")?.dataset.impg,dd=()=>(IC.dec[gid]=IC.dec[gid]||{});
+    if("impgo" in ds){impErr="";impIcs="";go("importCal",{});return;}
+  if("impopen" in ds){go("importCal",{cal:ds.impopen});return;}
+  if("impcheck" in ds){const l=document.getElementById("implink");impLinkVal=(l&&l.value.trim())||"";impLink(impLinkVal);return;}
+  if("impc" in ds){const d=dd();d.c=d.c===ds.impc?"":ds.impc;
+    if(d.c==="keep"&&d.cd===undefined){d.cd=false;d.cd=pinnedNow()+pinnedNew()<3;}impRender();return;}
+  if("imprep" in ds){dd().rep=ds.imprep;impRender();return;}
+  if("imparea" in ds){dd().area=ds.imparea||null;impRender();return;}
+  if("impdef" in ds){IC.area=ds.impdef||null;impRender();return;}
+  if("impcd" in ds){const d=dd();d.cd=!d.cd;impRender();return;}
+  if("impskipall" in ds){calGroups(IC).filter(g=>!IC.done[g.id]&&g.kind===ds.impskipall&&!gd(g).c).forEach(g=>{(IC.dec[g.id]=IC.dec[g.id]||{}).c="skip";});impRender();return;}
+  if("impadd" in ds){impAdd();return;}
+},true);
+document.addEventListener("change",ev=>{const t=ev.target;if(t.id!=="impfile"||!t.files||!t.files[0])return;const f=t.files[0];
+  f.text().then(txt=>{if(!/BEGIN:VCALENDAR/.test(txt)){impErr="That file isn't a calendar.";render();return;}
+    const r=icsParse(txt,TODAY,120);const cid=addCal(r.name||f.name.replace(/\.ics$/i,""),r.events,"");impErr="";go("importCal",{cal:cid});
+  }).catch(()=>{impErr="Couldn't read that file.";render();});});
+document.addEventListener("input",ev=>{const t=ev.target;if(!t.dataset||!t.dataset.impf||!IC)return;const gid=t.closest("[data-impg]")?.dataset.impg;if(!gid)return;(IC.dec[gid]=IC.dec[gid]||{})[t.dataset.impf]=t.value;
+  if(t.dataset.impf==="name"){const h=t.closest("[data-impg]").querySelector(".t");const g=calGroups(IC).find(x=>x.id===gid);if(h&&g)h.textContent=gName(g);}save();});
 
 /* ================= RENDER ================= */
 function render(){
   {const k=liveAreas().map(a=>a.id).join(",");if(S.layoutKey!==k){S.layoutKey=k;spreadAreas();}}
   syncLinked();autoSkip();dailyRolls();recordVisits();
-  const V={calendar:vCalendar,countdowns:vCountdowns,people:vPeople,home:vHome,today:vToday,map:vMap,area:vArea,mailbox:vMailbox,taskbox:vTaskbox,notes:vNotes,events:vEvents,journal:vJournal,collection:vCollection,settings:vSettings,editDailies:vEditDailies,newArea:vNewArea,newProject:vNewProject,project:vProject}[route.name]||vHome;
+  const V={calendar:vCalendar,countdowns:vCountdowns,people:vPeople,home:vHome,today:vToday,map:vMap,area:vArea,mailbox:vMailbox,taskbox:vTaskbox,notes:vNotes,events:vEvents,journal:vJournal,collection:vCollection,settings:vSettings,importCal:vImportCal,editDailies:vEditDailies,newArea:vNewArea,newProject:vNewProject,project:vProject}[route.name]||vHome;
   const view=document.getElementById("view");
   const full=["home","map"].includes(route.name);
   view.className="view"+(route.name==="mailbox"?" mailview":"")+(full?" full":"");
@@ -2594,7 +2824,7 @@ function render(){
   const tb=document.getElementById("tabbar"),sd=document.getElementById("side");
   tb.innerHTML=navHTML();sd.innerHTML=`<button class="sidecol" data-sidecol aria-label="${S.sideCollapsed?"Expand":"Collapse"} sidebar">${I.back}<span>${S.sideCollapsed?"Expand":"Collapse"}</span></button>`+navHTML(true);sd.classList.toggle("collapsed",!!S.sideCollapsed);
   tb.classList.toggle("switched",switched);sd.classList.toggle("switched",switched);
-  const q=document.getElementById("qadd");if(q)q.hidden=["mailbox","taskbox","newArea","newProject","map","area","project","journal","notes","events","collection","people","achievements","calendar","countdowns"].includes(route.name);
+  const q=document.getElementById("qadd");if(q)q.hidden=["mailbox","taskbox","newArea","newProject","map","area","project","journal","notes","events","collection","people","achievements","calendar","countdowns","importCal"].includes(route.name);
   if(route.name==="home"&&homeBub&&!homeBub.shown){const hb=homeBub;setTimeout(()=>{if(homeBub!==hb)return;hb.shown=true;document.querySelector(".secbubble")?.classList.add("show");},switched?650:0);}
   {const ex=document.querySelector("#layer .exec.note");if(ex)ex.outerHTML=summaryHTML();}
   if(route.name==="mailbox"){const pile=document.getElementById("pile");if(pile)pile.scrollTop=pile.scrollHeight;}
