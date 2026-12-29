@@ -2736,28 +2736,16 @@ function impCard(g){
   return `<div class="impcard ${c}" data-impg="${esc(g.id)}"><div class="t">${esc(gName(g))}</div><div class="small muted">${esc(gRule(g))}</div>
   <div class="impacts"><button class="btn small soft ${c==="keep"?"kon":""}" data-impc="keep">Keep</button><button class="btn small soft ${c==="skip"?"son":""}" data-impc="skip">Skip</button></div>${more}</div>`;
 }
-let impErr="",impIcs="",impLinkVal="";
-/* a Google "embed" or "share" link -> its public .ics address */
-function icsURL(v){v=v.trim();if(/^webcal:/i.test(v))v=v.replace(/^webcal:/i,"https:");
-  const m=v.match(/[?&](?:src|cid)=([^&#]+)/);if(/calendar\.google\.com/.test(v)&&m&&!/\.ics/.test(v)){let id=decodeURIComponent(m[1]);if(/cid=/.test(v)&&!/@/.test(id)){try{id=atob(id.replace(/-/g,"+").replace(/_/g,"/"));}catch(e){}}return "https://calendar.google.com/calendar/ical/"+encodeURIComponent(id)+"/public/basic.ics";}
-  return v;}
-async function impLink(v){if(!v){impErr="Paste a calendar link first.";impIcs="";render();return;}
-  const u=icsURL(v);impErr="Checking…";impIcs="";render();
-  try{const r=await fetch(u);if(!r.ok)throw 0;const txt=await r.text();if(!/BEGIN:VCALENDAR/.test(txt))throw 0;
-    const p=icsParse(txt,TODAY,120);const cid=addCal(p.name||"Calendar",p.events,v);impErr="";go("importCal",{cal:cid});}
-  catch(e){impErr="Google doesn't let Quest open this link directly. Tap Get the .ics file, save it to Files, then tap Choose an .ics file.";impIcs=u;render();}}
+let impErr="";
+
 function vImportCal(){
   if(!route.cal||!cals()[route.cal]){
     const list=Object.entries(cals());
     return `<button class="back" data-back>${I.back} Settings</button><h2 style="margin-bottom:14px">Calendar Importer</h2>
     <div class="stack">
-      <label class="field">Calendar link<input type="text" inputmode="url" autocapitalize="off" autocorrect="off" id="implink" value="${esc(impLinkVal)}" placeholder="Paste a calendar link"></label>
-      <button class="btn" data-impcheck>Import from link</button>
-      <div class="ordiv"><span>or</span></div>
-      <label class="btn soft" style="text-align:center;cursor:pointer">Choose an .ics file<input type="file" id="impfile" accept=".ics,text/calendar" hidden></label>
+      <label class="btn" style="text-align:center;cursor:pointer">Choose an .ics file<input type="file" id="impfile" accept=".ics,text/calendar" hidden></label>
       ${impErr?`<div class="small" style="color:var(--danger)">${esc(impErr)}</div>`:""}
       ${list.length?`<span class="eyebrow" style="margin-top:10px">Your calendars</span>${list.map(([cid,c])=>{const left=calGroups(c).filter(g=>!c.done[g.id]).length;return `<button class="card row between" data-impopen="${esc(cid)}" style="text-align:left;width:100%"><span><b class="small">${esc(c.name)}</b>${left?`<span class="small muted" style="display:block">${left} new</span>`:""}</span><span aria-hidden="true">›</span></button>`;}).join("")}`:""}
-      ${impIcs?`<a class="btn soft" href="${esc(impIcs)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Get the .ics file</a>`:""}
     </div>`;}
   IC=cals()[route.cal];
   const all=calGroups(IC),todo=all.filter(g=>!IC.done[g.id]);
@@ -2786,12 +2774,11 @@ function impAdd(){
   stack.length=0;route={name:"settings"};go("calendar",{},true);toast(`Added ${n} event${n===1?"":"s"}`);
 }
 document.addEventListener("click",ev=>{
-  const b=ev.target.closest("[data-impgo],[data-impcheck],[data-impopen],[data-impc],[data-imprep],[data-imparea],[data-impdef],[data-impcd],[data-impskipall],[data-impadd]");if(!b)return;
+  const b=ev.target.closest("[data-impgo],[data-impopen],[data-impc],[data-imprep],[data-imparea],[data-impdef],[data-impcd],[data-impskipall],[data-impadd]");if(!b)return;
   ev.stopPropagation();
   const ds=b.dataset,gid=b.closest("[data-impg]")?.dataset.impg,dd=()=>(IC.dec[gid]=IC.dec[gid]||{});
-    if("impgo" in ds){impErr="";impIcs="";go("importCal",{});return;}
+    if("impgo" in ds){impErr="";go("importCal",{});return;}
   if("impopen" in ds){go("importCal",{cal:ds.impopen});return;}
-  if("impcheck" in ds){const l=document.getElementById("implink");impLinkVal=(l&&l.value.trim())||"";impLink(impLinkVal);return;}
   if("impc" in ds){const d=dd();d.c=d.c===ds.impc?"":ds.impc;
     if(d.c==="keep"&&d.cd===undefined){d.cd=false;d.cd=pinnedNow()+pinnedNew()<3;}impRender();return;}
   if("imprep" in ds){dd().rep=ds.imprep;impRender();return;}
