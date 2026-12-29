@@ -346,6 +346,7 @@ button.cat:active{transform:scale(.92)}
 .pile{flex:1;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:8px;padding:8px 18px;min-height:0}
 .mcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:0 2px 0 var(--line),var(--sh-s)}
 .mcard.dragging{opacity:.35}
+.mcard .mtext{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;overflow-wrap:anywhere}
 .mcard .src{font-size:11px;color:var(--ink-soft);font-weight:700}
 .mcard .guess{margin-top:6px}
 .ghostcard{position:fixed!important;z-index:999;pointer-events:none;transform:rotate(-3deg);box-shadow:var(--sh-m)}
@@ -2382,7 +2383,7 @@ function vMailbox(){
   const sortable=S.mail.some(m=>m.guess!=null);
   const un=unorganised().length;
   const head=`<div class="mailhead"><button class="back" data-back style="margin-bottom:0">${I.back} Home</button><div class="mhead"><div><span class="eyebrow">Mailbox</span><h2 style="white-space:nowrap">${S.mail.length?S.mail.length+" in the pile":"All sorted"}</h2></div><div class="row wrap" style="gap:6px;justify-content:flex-end">${sortable?`<button class="btn small" id="fileall">File all as guessed</button>`:""}<button class="btn small soft" data-go="taskbox">Task box${un?" · "+un:""}</button></div></div>${hintOnce("mail",`<span class="small muted">Swipe right to file a card as the cat guessed. Swipe left to choose yourself.</span>`)}</div>`;
-  const pile=`<div class="pile" id="pile">${S.mail.length?S.mail.map(m=>`<div class="swipe" data-swipe="${m.id}"><div class="reveal ok">${I.box} File it</div><div class="reveal alt">Change ${I.pencil}</div><div class="mcard" data-mail="${m.id}" tabindex="0"><div class="row between" style="gap:8px;align-items:flex-start"><b style="flex:1;min-width:0">${esc(m.text)}</b>${gpillHTML(m)}</div></div></div>`).join(""):`<div class="empty">Nothing in the pile. Type below.</div>`}</div>`;
+  const pile=`<div class="pile" id="pile">${S.mail.length?S.mail.map(m=>`<div class="swipe" data-swipe="${m.id}"><div class="reveal ok">${I.box} File it</div><div class="reveal alt">Change ${I.pencil}</div><div class="mcard" data-mail="${m.id}" tabindex="0"><div class="row between" style="gap:8px;align-items:flex-start"><b class="mtext" style="flex:1;min-width:0">${esc(m.text)}</b>${gpillHTML(m)}</div></div></div>`).join(""):`<div class="empty">Nothing in the pile. Type below.</div>`}</div>`;
   const sortbar=`<div class="sortbar"><div class="boxes" style="padding:0">${BUCKETS.map(([k,l,ic])=>`<div class="box5" data-box="${k}">${I[ic]}${l}</div>`).join("")}</div><div class="row between"><span class="hint">Drag a card into a box to overrule the cat.</span>${sortable?`<button class="link small" id="fileall">File all as guessed</button>`:""}</div></div>`;
   const composer=`<form class="composer" id="composer"><input type="text" id="mailin" placeholder="Type anything, sort it later" aria-label="New mailbox card" autocomplete="off"><button class="send" aria-label="Add to pile">+</button></form>`;
   const tbox=open=>`<details class="tboxsec" id="tbox" ${open?"open":""}><summary><span>Task box${un?" · "+un:""} <span class="small muted" style="font-weight:600">· tasks with no area yet</span></span><span aria-hidden="true">▾</span></summary><div class="tbody">${taskboxBody()}</div></details>`;
@@ -2574,7 +2575,7 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 21 Dec · 12</div></div>`;
+  <div class="card" id="cbcard">${cbCardHTML()}</div><button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 29 Dec · 13</div></div>`;
 }
 
 /* ================= RENDER ================= */
@@ -3086,6 +3087,33 @@ async function cloudPush(){const tok=cbTok();clearTimeout(cbTimer);cbTimer=null;
   cbBusy=false;const c=document.getElementById("cbcard");if(c)c.innerHTML=cbCardHTML();if(cbAgain){cbAgain=false;cloudPush();}}
 addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&cbTimer)cloudPush();});
 addEventListener("pagehide",()=>{if(cbTimer)cloudPush();});
+/* ---- Send to Quest: an iPhone Shortcut drops shared messages into quest-data/inbox/<yyyyMMdd-HHmmss>.txt; each becomes a Mailbox card, then its file is deleted ---- */
+var INBOX="https://api.github.com/repos/foodlover505/quest-data/contents/inbox",ibBusy=false;
+function ibReq(method,url,body){return fetch(url,{method,cache:"no-store",headers:{Authorization:"Bearer "+cbTok(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});}
+function ibText(b64){return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,"")),c=>c.charCodeAt(0))).trim();}
+function ibFresh(name){const m=name.match(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)/);return !!m&&Math.abs(Date.now()-new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]))<120000;}
+async function inboxPull(){if(ibBusy||FIRSTRUN||!cbTok())return;ibBusy=true;
+  try{const r=await ibReq("GET",INBOX);if(!r.ok)return;
+    const files=(await r.json()).filter(f=>f.type==="file"&&/\.txt$/.test(f.name)).sort((a,b)=>a.name<b.name?-1:1);
+    /* names already turned into cards, so a failed delete never makes a duplicate */
+    const seen=(S.inboxSeen||[]).filter(n=>files.some(f=>f.name===n));let added=0,fresh=false;
+    for(const f of files){if(seen.includes(f.name))continue;
+      const g=await ibReq("GET",INBOX+"/"+encodeURIComponent(f.name));if(!g.ok)continue;
+      const text=ibText((await g.json()).content);seen.push(f.name);
+      if(text){S.mail.unshift({id:id("m"),text,...guess(text)});added++;fresh=fresh||ibFresh(f.name);}}
+    S.inboxSeen=seen;
+    if(added){const busy=document.querySelector("#layer .scrim")||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||"");
+      if(busy)save();else if(fresh&&route.name!=="mailbox")go("mailbox");else render();
+      if(route.name==="mailbox"&&!busy){const p=document.getElementById("pile");if(p)p.scrollTop=0;}
+      toast(added===1?"1 message landed in your Mailbox":added+" messages landed in your Mailbox");}
+    if(files.length&&!cbBusy){cbBusy=true;
+      try{for(const f of files)if(seen.includes(f.name))await ibReq("DELETE",INBOX+"/"+encodeURIComponent(f.name),{message:"Quest: moved to Mailbox",sha:f.sha});}catch(e){}
+      cbBusy=false;if(cbAgain){cbAgain=false;cloudPush();}}
+  }catch(e){}finally{ibBusy=false;}}
+/* look twice: GitHub can take a moment to list a file that was only just sent */
+function inboxCheck(){inboxPull();setTimeout(inboxPull,3000);}
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")inboxCheck();});
+inboxCheck();
 function cbCardHTML(){const tok=cbTok();let at=0;try{at=+localStorage.getItem(CB.atKey)||0;}catch(e){}
   const when=at?(()=>{const d=new Date(at);return (dstr(at)===dstr(Date.now())?"today":short(dstr(at)))+", "+fmtTime(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"));})():"not yet";
   if(tok)return `<div class="setrow"><span class="small"><b>Cloud backup is on</b><span class="muted" style="display:block">Every change is saved to quest-data.json in your private GitHub repo. Last backup: ${when}.</span>${cbErr?`<span style="display:block;color:var(--ember);font-weight:700">${esc(cbErr)}</span>`:""}</span></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn small soft" id="cbnow">Back up now</button><button class="btn small soft" id="cboff">Turn off</button></div>`;
