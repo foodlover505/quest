@@ -280,7 +280,7 @@ button.cat:active{transform:scale(.92)}
 .send:active{transform:scale(.88)}
 
 /* home yard */
-.home{flex:1;display:flex;flex-direction:column;min-height:0}
+.home{flex:1 0 auto;display:flex;flex-direction:column}
 .yard5{position:relative;flex:1;min-height:520px;border-radius:var(--r-lg);overflow:hidden;border:1px solid #cfe2d2;box-shadow:var(--sh-m)}
 .yard5.bg-garden::before,.yard5.bg-balcony::before{content:"";position:absolute;left:-30%;top:4%;width:120px;height:34px;border-radius:999px;background:rgba(255,255,255,.75);box-shadow:36px 10px 0 -6px rgba(255,255,255,.65),150% 26px 0 -2px rgba(255,255,255,.5);animation:clouds 60s linear infinite;z-index:1;pointer-events:none}
 @keyframes clouds{from{transform:translateX(0)}to{transform:translateX(560px)}}
@@ -346,7 +346,7 @@ button.cat:active{transform:scale(.92)}
 
 /* mailbox */
 .mailview{display:flex;flex-direction:column;height:100%;padding:0 !important}
-.mailhead{padding:16px 18px 8px;display:flex;flex-direction:column;gap:8px}
+.mailhead{padding:0 18px 8px;display:flex;flex-direction:column;gap:8px}
 .pile{flex:1;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:8px;padding:8px 18px;min-height:0}
 .mcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:0 2px 0 var(--line),var(--sh-s)}
 .mcard.dragging{opacity:.35}
@@ -562,7 +562,7 @@ button.cat:active{transform:scale(.92)}
 .task.rowheld{transition:none}
 .task .t{cursor:pointer}
 .planner{display:grid;grid-template-columns:minmax(300px,37%) minmax(0,1fr);gap:24px;align-items:start}
-.planner .mapcol{position:sticky;top:0}
+.planner .mapcol{position:sticky;top:var(--hh,0px)}
 .planner .pane{min-width:0}
 .map5.compact{min-height:440px;flex:none}
 .compact .plot{width:62px;height:62px;border-radius:20px}
@@ -792,7 +792,7 @@ textarea.notes{width:100%;min-height:84px;border:1.5px solid var(--line);border-
 .planpanel.over{outline:3px solid var(--lav-deep);outline-offset:3px;animation:droppulse 1s ease-in-out infinite}
 .dropday.pilllist{border-radius:14px;min-height:56px}
 .wday .tpill:last-child{margin-bottom:6px}
-.planpanel{position:sticky;top:0;max-height:calc(100vh - 220px);overflow:auto}
+.planpanel{position:sticky;top:var(--hh,0px);max-height:calc(100vh - 220px);overflow:auto}
 .plarea{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .plproj{font-size:13px;font-weight:800;margin:8px 0 2px;display:flex;justify-content:space-between;gap:8px}
 .plproj button{border:0;background:none;padding:0;font-weight:800;text-align:left;color:var(--ink)}
@@ -925,7 +925,6 @@ input[type=number]{border:1.5px solid var(--line);border-radius:12px;padding:11p
 .pcard2{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:var(--sh-s)}
 .pcard2.dragging{opacity:.35}
 .drift{display:flex;align-items:center;gap:8px;width:100%;background:#eef7ea;border-color:#cfe6c6}
-.archrow{display:flex;justify-content:flex-end;margin:-4px 0 8px}
 .tbgrid{display:grid;gap:10px}
 .tablet .tbgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 .tbcard{display:flex;flex-direction:column}
@@ -1076,20 +1075,19 @@ body{padding:0!important;background:var(--paper)}
 .stagebar{display:none!important}
 .stage{padding:0;gap:0;min-height:0;height:100%}
 .device,.device.tablet{width:100%;max-width:none;height:100%;max-height:none;min-height:0;border-radius:0;box-shadow:none}
-.device:not(.tablet) .view{padding-top:calc(14px + env(safe-area-inset-top,0px))}
-.device.tablet .view{padding-top:calc(26px + env(safe-area-inset-top,0px))}
 .device.tablet .side{padding-top:calc(20px + env(safe-area-inset-top,0px))}
 
 /* ===== Home tidy-up (20 Dec): no overlaps, chalkboard countdown, new mailbox, iOS edge fixes ===== */
 html,body{overflow:hidden}
 .device,.device.tablet{padding-top:env(safe-area-inset-top,0px)}
-.device:not(.tablet) .view{padding-top:20px}
+.device .view{padding-top:0}
+.device:not(.tablet) .view{--hp:20px}
 /* iOS 26 blurs content under the status bar edge: keep a solid strip there and the header well clear of it */
 @supports (padding-top:env(safe-area-inset-top)){
   body::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 6px);background:var(--paper);z-index:50;pointer-events:none}
-  .device:not(.tablet) .view{padding-top:calc(20px + min(28px,env(safe-area-inset-top,0px)))}
+  .device:not(.tablet) .view{--hp:calc(20px + min(28px,env(safe-area-inset-top,0px)))}
 }
-.device.tablet .view{padding-top:26px}
+.device.tablet .view{padding-top:0;--hp:26px;--hx:36px}
 .device.tablet .side{padding-top:20px}
 .tabbar{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 6px));padding-top:4px}
 .qadd{bottom:calc(64px + max(4px,calc(env(safe-area-inset-bottom,0px) - 6px)))}
@@ -1166,14 +1164,14 @@ html,body{overflow:hidden}
    Keep that band empty so nothing readable sits in it. */
 @media (display-mode: standalone){
   .device,.device.tablet{padding-top:calc(env(safe-area-inset-top,0px) + 30px)}
-  .device:not(.tablet) .view{padding-top:8px}
-  .device.tablet .view{padding-top:12px}
+  .device:not(.tablet) .view{--hp:8px}
+  .device.tablet .view{--hp:12px}
   .device.tablet .side{padding-top:8px}
 }
 
 .pwa .device,.pwa .device.tablet{padding-top:calc(env(safe-area-inset-top,0px) + 30px)}
-.pwa .device:not(.tablet) .view{padding-top:8px}
-.pwa .device.tablet .view{padding-top:12px}
+.pwa .device:not(.tablet) .view{--hp:8px}
+.pwa .device.tablet .view{--hp:12px}
 #cbcard input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink)}
 
 /* Planner on a phone with Your projects open: plan on top, projects below, each half scrolls on its own. Text sizes stay the same. */
@@ -1196,7 +1194,7 @@ html,body{overflow:hidden}
 .g4 .gallday>*{flex:none}
 .g4 .gev,.g4 .gwev,.g4 .gwtask,.g4 .gtask[data-caltask]{touch-action:pan-x pan-y;-webkit-touch-callout:none}
 /* Schedule: month headers stay at the top while you scroll through that month */
-.gagenda .gmon{position:sticky;top:calc(-1 * var(--vpad,0px));z-index:2;background:#fff;margin:0 -14px;padding:12px 14px 10px}
+.gagenda .gmon{position:sticky;top:calc(var(--hh,0px) - 1px);z-index:2;background:#fff;margin:0 -14px;padding:12px 14px 10px}
 .gagenda section:first-child .gmon{padding-top:0}
 
 /* Dragging on a phone: no text selection or iOS menu while holding, a clear lifted card, bigger drop spots */
@@ -1228,13 +1226,27 @@ html,body{overflow:hidden}
 .impacts .btn.kon{background:var(--leaf);color:#fff}.impacts .btn.son{background:var(--ink-soft);color:#fff}
 .impmore{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
 .impbar{margin:20px 0 8px}
-.imphead{position:sticky;top:-30px;z-index:5;background:var(--paper);margin:-30px -40px 6px;padding:30px 40px 10px;border-bottom:1px solid var(--line)}
-.imphead h2{margin:0}
 .ordiv{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:12px;font-weight:800}.ordiv:before,.ordiv:after{content:"";flex:1;height:1px;background:var(--line)}
 .loclink{color:var(--lav-deep);font-weight:700;font-size:13px;text-decoration:none;word-break:break-word}
 .evinfo{margin-top:12px;font-size:14px;color:var(--ink);display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--chip);border-radius:14px}.evlbl{display:block;font-size:11px;font-weight:800;color:var(--ink-soft);margin-bottom:2px}.evdesc{white-space:pre-wrap}.evinfo .loclink{font-size:14px}
 .evinfo b{color:var(--ink)}
 textarea{width:100%;min-height:72px;resize:vertical;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:#fff;color:var(--ink);transition:border-color .15s}textarea:focus{border-color:var(--lav);outline:none}
+/* One header for every page: small line, title, buttons on the right, optional row underneath. Same spot everywhere, stays at the top while the page scrolls. */
+.phead{position:sticky;top:0;z-index:20;flex:none;background:var(--paper);margin:0 calc(-1 * var(--hx,18px));padding:var(--hp,20px) var(--hx,18px) 12px}
+.phead::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line);opacity:0;transition:opacity .15s}
+.view.scrolled .phead::after{opacity:1}
+.phrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.phtxt{min-width:0;flex:1 1 auto}
+.pheye{display:flex;align-items:center;height:16px;margin-bottom:2px;white-space:nowrap}
+.pheye>span{overflow:hidden;text-overflow:ellipsis}
+.pheye .back{position:relative;flex:none;margin:0;gap:2px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--lav-deep)}
+.pheye .back svg{width:14px;height:14px;margin-left:-4px}
+.pheye .back::after{content:"";position:absolute;inset:-14px -12px -14px -18px}
+.phright{display:flex;align-items:center;gap:8px;height:46px;flex:none}
+.phsub{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mailhead .phead{padding-bottom:0}
+.tablet .mailhead,.tablet .pile,.tablet .composer{padding-left:36px;padding-right:36px}
+@media (max-width:392px){.phsub,.phright{gap:6px}.phead .seg2 button{padding-left:10px;padding-right:10px}.phright .btn.small{padding-left:11px;padding-right:11px}}
 </style>
 
 <div class="stage">
@@ -1683,10 +1695,10 @@ const inArea=(p,aid)=>(p.areas||[]).includes(aid);
 const areasOf=p=>(p.areas||[]).map(i=>areaOf(i)?.name).filter(Boolean).join(", ");
 function newPerson(areas,pid){const p={id:id("pp"),name:"New person",areas:areas||[],status:"idle",last:TODAY,doing:"Nothing assigned",color:CATPOOL[S.people.length%CATPOOL.length][1],said:"",desc:"",gender:"x"};S.people.push(p);if(pid){const pr=projOf(pid);pr.people=[...(pr.people||[]),p.id];}render();personSheet(p.id,true);}
 function vPeople(){const ppl=[...S.people].sort((a,b)=>a.name.localeCompare(b.name));
-  const head=`<button class="back" data-back>${I.back} Back</button><div class="row between"><div><span class="eyebrow">People</span><h2>${ppl.length} people</h2></div><div class="row" style="gap:8px"><div class="seg2" role="group" aria-label="View"><button data-pv="list" aria-pressed="${pView==="list"}">Cards</button><button data-pv="room" aria-pressed="${pView==="room"}">Hangout</button></div><button class="btn small" data-newperson>+ Person</button></div></div>`;
-  if(pView==="list")return head+`<div class="pgrid" style="margin-top:12px">${ppl.map(x=>`<button class="card" data-contact="${x.id}">${mateSVG(x)}<b>${esc(x.name)}</b><span class="small muted">${esc(x.desc||"No description yet")}</span></button>`).join("")||`<div class="empty">Nobody yet.</div>`}</div>`;
+  const head=pageHead({back:1,eye:"People",title:`${ppl.length} people`,right:`<div class="seg2" role="group" aria-label="View"><button data-pv="list" aria-pressed="${pView==="list"}">Cards</button><button data-pv="room" aria-pressed="${pView==="room"}">Hangout</button></div><button class="btn small" data-newperson>+ Person</button>`});
+  if(pView==="list")return head+`<div class="pgrid">${ppl.map(x=>`<button class="card" data-contact="${x.id}">${mateSVG(x)}<b>${esc(x.name)}</b><span class="small muted">${esc(x.desc||"No description yet")}</span></button>`).join("")||`<div class="empty">Nobody yet.</div>`}</div>`;
   const sel=route.pp&&personOf(route.pp);const spots=ppl.map((_,i)=>[12+(i*29)%72,48+((i*17)%38)]);
-  return head+`<div class="proom" style="margin-top:12px"><div class="sky"></div><div class="tree" style="left:6%;top:18%"></div><div class="tree" style="right:8%;top:14%;width:90px;height:110px"></div><div class="bench" style="left:30%;width:140px;top:72%"></div><div class="bench" style="right:16%;width:110px;top:56%"></div>
+  return head+`<div class="proom"><div class="sky"></div><div class="tree" style="left:6%;top:18%"></div><div class="tree" style="right:8%;top:14%;width:90px;height:110px"></div><div class="bench" style="left:30%;width:140px;top:72%"></div><div class="bench" style="right:16%;width:110px;top:56%"></div>
   ${ppl.map((x,i)=>{const [l,t]=spots[i];const r=k=>((x.name.charCodeAt(k%x.name.length)*37+i*53)%120)-60;return `<button class="walker ${sel&&sel.id===x.id?"paused":""}" data-pp="${x.id}" style="left:${l}%;top:${t}%;--dur:${9+i%4*3}s;--dl:-${i*2}s;--dx1:${r(0)}px;--dy1:${r(1)/4}px;--dx2:${r(2)}px;--dy2:${r(3)/4}px;--dx3:${r(4)}px" aria-label="${esc(x.name)}">${mateSVG(x)}<b>${esc(x.name)}</b></button>`;}).join("")}
   ${sel?`<div class="pcard" style="left:clamp(8px,calc(${spots[ppl.indexOf(sel)][0]}% - 100px),calc(100% - 290px));top:12px"><div class="row between"><b>${esc(sel.name)}</b><button class="link small" data-pp="">Close</button></div>${personInfo(sel)}<button class="link small" data-ppclear="${sel.id}" style="align-self:flex-start">Remove from every area and project</button></div>`:""}</div>
   <p class="small muted">Tap someone to see who they are and what they're holding.</p>`;}
@@ -1744,7 +1756,8 @@ const gCols=()=>gView==="week"?7:4;
 const gAdd=(ds,n)=>{const d=new Date(parse(ds));d.setDate(d.getDate()+n);return dstr(d.getTime());};
 const gMonday=ds=>gAdd(ds,-((new Date(parse(ds)).getDay()+6)%7));
 const gFirst=()=>gView==="week"?gMonday(gStart()):gStart();
-function gRange(ds){const z=gAdd(ds,gCols()-1);return short(ds)+" – "+short(z)+(z.slice(0,4)!==TODAY.slice(0,4)?" "+z.slice(0,4):"");}
+function gRange(ds){const z=gAdd(ds,gCols()-1);return short(ds)+" – "+short(z);}
+function gEye(){const y=(gView==="schedule"?gStart():gAdd(gFirst(),gCols()-1)).slice(0,4);return "Calendar"+(y!==TODAY.slice(0,4)?" · "+y:"");}
 function gStrip(first){gFrom=gAdd(first,-GPAD);const vis=gVis,H0=7,H1=23;const days=[...Array(GPAD*2+gCols())].map((_,i)=>gAdd(gFrom,i));
   return `<div class="gweek g4" style="width:calc(${GHOUR}px + ${days.length} * (100% - ${GHOUR}px) / ${gCols()});grid-template-columns:${GHOUR}px repeat(${days.length},minmax(0,1fr))"><div class="wh gst"></div>${days.map(ds=>{const dd=new Date(parse(ds));return `<div class="wh ${ds===TODAY?"today":""} ${gCols()===4||dd.getDay()===1?"snap":""}">${DOW[dd.getDay()]} ${dd.getDate()}${gCols()===4&&dd.getDate()===1?" "+MON[dd.getMonth()]:""}</div>`;}).join("")}
     <div class="hr gst" style="height:auto;border-bottom:1px solid var(--line);font-size:9px;padding:4px">all day</div>${days.map(ds=>{const evs=eventsOn(ds).filter(vis).filter(e=>!e.time);const ts=gTasks?S.tasks.filter(t=>t.date===ds&&!t.done&&!t.time):[];return `<div class="gallday gcol" data-cday="${ds}">${evs.map(e=>`<div class="gev" data-calev="${e.id}|${ds}" style="--c:${evCol(e)}">${esc(e.title)}</div>`).join("")}${ts.map(t=>`<span class="gtask" data-caltask="${t.id}" role="button" tabindex="0" title="Drag into a time slot to block time for it">☐ ${esc(t.title)}</span>`).join("")}</div>`;}).join("")}
@@ -1758,7 +1771,7 @@ function gMount(){const w=document.querySelector(".g4wrap");if(!w)return;let las
   const queue=()=>{clearTimeout(timer);timer=setTimeout(settle,160);};
   w.addEventListener("scroll",()=>{if(!w.isConnected)return;const step=gView==="week"?7:1;const i=Math.round(w.scrollLeft/colW()/step)*step;fit();
     if(i!==last){last=i;const ds=gAdd(gFrom,i);if(ds!==gFirst())gDate=ds;
-      const t=document.getElementById("gtitle");if(t)t.textContent=gRange(gFirst());const n=document.querySelector("[data-gnew]");if(n)n.dataset.gnew=gStart();}
+      const t=document.getElementById("gtitle");if(t){t.textContent=gRange(gFirst());document.getElementById("gtitleeye").textContent=gEye();}const n=document.querySelector("[data-gnew]");if(n)n.dataset.gnew=gStart();}
     queue();},{passive:true});
   w.addEventListener("touchstart",()=>{touching=true;},{passive:true});
   ["touchend","touchcancel"].forEach(k=>w.addEventListener(k,e=>{touching=e.touches.length>0;queue();},{passive:true}));
@@ -1779,8 +1792,9 @@ document.getElementById("view").addEventListener("scroll",e=>{const v=e.currentT
 function vCalendar(){
   const base=parse(gStart());const bd=new Date(base);const areas=S.areas.filter(a=>!a.isHome);
   const vis=e=>!gHide[e.areaId||"none"];
-  const head=`<h2 id="gtitle" style="margin:0 0 10px">${gView==="schedule"?"From "+short(gStart()):gRange(gFirst())}</h2><div class="row between wrap" style="gap:10px"><div class="row" style="gap:8px"><button class="iconbtn" data-gside aria-label="${gSide?"Hide":"Show"} My calendars" aria-pressed="${gSide}" style="width:34px;height:34px;font-size:16px">☰</button><button class="btn small soft" data-gtoday>Today</button><button class="iconbtn" data-gnav="-1" aria-label="Previous" style="width:34px;height:34px">${I.back}</button><button class="iconbtn" data-gnav="1" aria-label="Next" style="width:34px;height:34px;transform:scaleX(-1)">${I.back}</button></div>
-  <div class="row" style="gap:8px"><div class="seg2" role="group" aria-label="View">${[["days","4 days"],["week","Week"],["schedule","Schedule"]].map(([k,l])=>`<button data-gview="${k}" aria-pressed="${gView===k}">${l}</button>`).join("")}</div><button class="btn small" data-gnew="${gStart()}">+ Create</button></div></div>`;
+  const head=pageHead({eye:gEye(),id:"gtitle",title:gView==="schedule"?"From "+short(gStart()):gRange(gFirst()),
+    right:`<button class="btn small soft" data-gtoday>Today</button><button class="btn small" data-gnew="${gStart()}">+ Create</button>`,
+    sub:`<button class="iconbtn" data-gside aria-label="${gSide?"Hide":"Show"} My calendars" aria-pressed="${gSide}" style="width:34px;height:34px;font-size:16px">☰</button><button class="iconbtn" data-gnav="-1" aria-label="Previous" style="width:34px;height:34px">${I.back}</button><button class="iconbtn" data-gnav="1" aria-label="Next" style="width:34px;height:34px;transform:scaleX(-1)">${I.back}</button><div class="seg2 calseg" role="group" aria-label="View">${[["days","4 days"],["week","Week"],["schedule","Schedule"]].map(([k,l])=>`<button data-gview="${k}" aria-pressed="${gView===k}">${l}</button>`).join("")}</div>`});
   const side=`<div class="gside card"><span class="eyebrow">My calendars</span>${areas.map(a=>`<button class="cal-toggle ${gHide[a.id]?"":"on"}" data-ghide="${a.id}" style="--c:${AREACOL[a.id]||"#8b7bd8"}"><i></i>${esc(a.name)}</button>`).join("")}<button class="cal-toggle ${gHide.none?"":"on"}" data-ghide="none" style="--c:#6f6884"><i></i>No area</button>
   <span class="eyebrow" style="margin-top:6px">Also show</span><button class="cal-toggle ${gTasks?"on":""}" data-gtasks style="--c:var(--ink-soft)"><i></i>Tasks with a day</button>
   <div class="small muted" style="margin-top:6px">Hold an event, then drag it to another day${gView!=="schedule"?" or time":""}. For a repeating one you choose: this event, this and following, or all. Tap an empty ${gView==="week"?"slot":"day"} to create.${gView==="week"?" Drag a task from the all-day row into a slot to time-block it; drag it back to unblock.":""}</div></div>`;
@@ -1790,12 +1804,12 @@ function vCalendar(){
       return `<div class="gcell ${dd.getMonth()!==bd.getMonth()?"out":""} ${ds===TODAY?"today":""}" data-cday="${ds}"><span class="dn">${dd.getDate()}</span>${evs.slice(0,3).map(e=>`<div class="gev ${e.repeat!=="none"?"rep":""}" data-calev="${e.id}|${ds}" style="--c:${evCol(e)}" title="${esc(e.title)}">${e.time?fmtTime(e.time)+" ":""}${esc(e.title)}</div>`).join("")}${evs.length>3?`<span class="cmore">+${evs.length-3} more</span>`:""}${ts.length?`<span class="gtask">☐ ${plural(ts.length,"task")}</span>`:""}</div>`;}).join("")}</div>`;}
   else if(gView==="week"||gView==="days")body=`<div class="g4wrap">${gStrip(gFirst())}</div>`;
   else body=`<div class="card gagenda">${gSchedFill()||'<div class="empty">Nothing planned.</div>'}</div>`;
-  return head+`<div class="${isTab()?"gcal":"stack"} ${gSide?"":"noside"}" style="margin-top:12px">${isTab()&&gSide?side:""}<div style="min-width:0">${body}</div>${!isTab()&&gSide?side:""}</div>`;
+  return head+`<div class="${isTab()?"gcal":"stack"} ${gSide?"":"noside"}">${isTab()&&gSide?side:""}<div style="min-width:0">${body}</div>${!isTab()&&gSide?side:""}</div>`;
 }
 function vCountdowns(){const all=S.events.map(e=>({e,ds:nextOcc(e)})).filter(x=>x.ds).sort((a,b)=>a.ds.localeCompare(b.ds));const npin=all.filter(x=>x.e.countdown).length;
   const row=({e,ds})=>{const n=daysFrom(ds);return `<div class="chrow"><button class="chopen" data-calopen="${e.id}|${ds}"><span class="chn">${n===0?`<b class="today">Today</b>`:`<b>${n}</b><em>${n===1?"day":"days"}</em>`}</span><span class="cht"><b>${esc(e.title)}</b><small>${nice(ds)}${e.areaId?" · "+esc(areaName(e.areaId)):""}${e.repeat!=="none"?" · repeats":""}</small></span></button><button class="chpin" data-cdpin="${e.id}" aria-pressed="${!!e.countdown}" aria-label="${e.countdown?"Unpin "+esc(e.title)+" from the Home board":"Pin "+esc(e.title)+" to the Home board"}">${e.countdown?"★":"☆"}</button></div>`;};
   const pinned=all.filter(x=>x.e.countdown),rest=all.filter(x=>!x.e.countdown);
-  return `<button class="back" data-back>${I.back} Back</button><div class="chalkboard"><div class="chhead"><h2>Countdown</h2><span>${npin} of 3 on Home</span></div>
+  return `${pageHead({back:1,title:"Countdown",right:`<span class="small muted">${npin} of 3 on Home</span>`})}<div class="chalkboard" style="margin-top:0">
   <p class="chnote">Tap ☆ to pin up to 3 to the board on Home. Empty spots fill with whatever's soonest.</p>
   ${pinned.length?`<div class="chsec">On the Home board</div>${pinned.map(row).join("")}`:""}
   ${rest.length?`<div class="chsec">Coming up</div>${rest.map(row).join("")}`:""}
@@ -1952,6 +1966,14 @@ function reportSheet(){const r=weekReport();if(!r)return;S.reportSeen=r.key;save
 let route={name:"home"};const stack=[];let navDir="fwd",lastView=null;
 function go(name,params={},push=true){if(push)stack.push(route);route={name,...params};render();document.getElementById("view").scrollTop=0;}
 function back(){navDir="back";route=stack.pop()||{name:"home"};render();}
+/* Where Back goes, by name */
+function backTo(){const p=stack[stack.length-1]||{name:"home"};if(p.name==="area")return areaOf(p.id)?.name||"Map";if(p.name==="project")return projOf(p.id)?.name||"Project";
+  return {home:"Home",today:"Planner",map:"Map",calendar:"Calendar",journal:"Journal",mailbox:"Mailbox",taskbox:"Task box",notes:"Notes",events:"Events",people:"People",collection:"Cats",countdowns:"Countdown",settings:"Settings",importCal:"Calendar Importer",editDailies:"Edit dailies"}[p.name]||"Back";}
+/* The page header. o: eye (small line), back (show the Back link), title, id (for the title), right (buttons), sub (row underneath) */
+function pageHead(o){return `<header class="phead"><div class="phrow"><div class="phtxt"><div class="eyebrow pheye">${o.back?`<button class="back" data-back aria-label="Back to ${esc(backTo())}">${I.back}${esc(backTo())}</button>`:""}<span${o.id?` id="${o.id}eye"`:""}>${o.back&&o.eye?"&nbsp;· ":""}${o.eye||""}</span></div><h2${o.id?` id="${o.id}"`:""}>${o.title}</h2></div>${o.right?`<div class="phright">${o.right}</div>`:""}</div>${o.sub?`<div class="phsub">${o.sub}</div>`:""}</header>`;}
+function headFit(){const v=document.getElementById("view"),h=v.querySelector(".phead");v.style.setProperty("--hh",(h?h.offsetHeight:0)+"px");v.classList.toggle("scrolled",v.scrollTop>2);}
+document.getElementById("view").addEventListener("scroll",e=>e.currentTarget.classList.toggle("scrolled",e.currentTarget.scrollTop>2),{passive:true});
+addEventListener("resize",headFit);
 const TABS=[["home","Home","home"],["today","Planner","today"],["map","Map","map"],["calendar","Calendar","cal"],["journal","Journal","journal"]];
 const tabOf=n=>({calendar:"calendar",countdowns:"home",people:"journal",home:"home",mailbox:"home",taskbox:"home",editDailies:"home",today:"today",map:"map",area:"map",newArea:"map",project:"map",newProject:"map",collection:"journal",journal:"journal",notes:"journal",events:"journal",settings:"home"}[n]||"home");
 function navHTML(side){return TABS.filter(t=>!(side&&t[0]==="mailbox")).map(([n,l,ic])=>`<button data-tab="${n}" class="${n==="map"?"mapbtn":""}" ${tabOf(route.name)===n?'aria-current="page"':""}>${I[ic]}<span>${l}</span></button>`).join("");}
@@ -2020,7 +2042,7 @@ function vHome(){
   S.dailies.forEach((c,i)=>{const due=dueToday(c);const asleep=c.done||!due;
     roam.push(`<button class="cat roam ${asleep?"parked":""} ${c.cat?"":"notcat"}" ${due?`data-daily="${c.id}"`:""} style="${roamVars(i,c.name)}" aria-label="${esc(c.cat||"No cat yet")}, ${esc(c.name)}, ${!due?"sleeping until "+DOW[c.day]:c.done?"done":"still to do"}">${catSVG(catColor(c.cat),asleep)}<b>${esc(c.name)}</b>${!due?`<span class="sleepday">Sleeping till ${DOW[c.day]}</span>`:`<span>${c.done?"Asleep · done":esc(c.note)}</span>`}</button>`);});
   const secRow=`<div class="secrow"><button class="cat sec" data-sheet="summary" aria-label="Secretary Cat, ${todayTasks} tasks today. Opens your executive summary">${secCat()}${todayTasks?`<em class="tally">${todayTasks}</em>`:""}<b>Secretary Cat</b></button>${bubbleHTML()}${S.homeVisit?`<button class="memvisit" data-memento aria-label="Something is lying on the ground. ${esc(S.homeVisit.cat)} left it for you"><span class="gift">${S.homeVisit.emoji}</span></button>`:""}</div>`;
-  const head=`<div class="row between" style="align-items:flex-start;margin-bottom:12px"><div style="display:flex;flex-direction:column;gap:2px"><span class="eyebrow">${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</span><h2>${greeting()}, ${esc(S.name)}</h2></div><button class="iconbtn" data-go="settings" aria-label="Settings">${I.gear}</button></div>`;
+  const head=pageHead({eye:`${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`,title:`${greeting()}, ${esc(S.name)}`,right:`<button class="iconbtn" data-go="settings" aria-label="Settings">${I.gear}</button>`});
   const yard=`<div class="yard5 bg-${curBg()}">
     <div class="deco"></div>
     <div class="tod tod-${tod()}"></div>
@@ -2072,7 +2094,7 @@ function vEditDailies(){
 </div>`).join("")}
   ${freeCats().length?`<div class="row" style="gap:6px;margin-top:6px"><input type="text" id="newdaily" placeholder="New daily, e.g. Read 10 pages"><button class="btn small" id="adddaily">Add</button></div>`:`<div class="card" style="background:var(--lav-soft);box-shadow:none;margin-top:6px"><b class="small">All your cats are assigned.</b><div class="small muted">Collect more cats into your Cat Collector for more.</div></div>`}</div>`;
   const bg=`<div class="card stack" style="gap:8px"><b>Background</b><div class="row wrap">${[["rotate","Surprise me each visit"],["garden","Garden"],["porch","Porch"],["balcony","Balcony"]].map(([k,l])=>`<button class="chip ${S.bgMode===k?"on":""}" data-bg="${k}" style="padding:8px 12px">${l}</button>`).join("")}</div></div>`;
-  return `<button class="back" data-back>${I.back} Home</button><span class="eyebrow">Home</span><h2 style="margin-bottom:12px">Edit dailies</h2><div class="stack">${cats}${bg}</div>`;
+  return `${pageHead({back:1,title:"Edit dailies"})}<div class="stack">${cats}${bg}</div>`;
 }
 
 /* ================= TODAY / WEEK ================= */
@@ -2105,8 +2127,8 @@ let planOpen=false;
 function vToday(){
   const tab=isTab();const wk=todayMode==="week";
   const d0=new Date(T0);const mon=T0-((d0.getDay()+6)%7)*DAY+weekOffset*7*DAY;const days=[...Array(7)].map((_,i)=>dstr(mon+i*DAY));
-  const head=`<div class="row between wrap" style="gap:10px;margin-bottom:12px;align-items:flex-end"><div><span class="eyebrow">Planner · ${wk?"Week":DOW[d0.getDay()]+" "+short(TODAY)}</span><h2>${wk?`${short(days[0])} – ${short(days[6])}`:"Today"}</h2></div>
-    <div class="row wrap" style="gap:8px">${wk?`<button class="iconbtn" data-week="-1" aria-label="Previous week" style="width:36px;height:36px">${I.back}</button><button class="iconbtn" data-week="1" aria-label="Next week" style="width:36px;height:36px;transform:scaleX(-1)">${I.back}</button>`:""}${segHTML()}<button class="btn small ${planOpen?"":"soft"}" data-planopen aria-pressed="${planOpen}">${planOpen?"Hide your projects":"Your projects ›"}</button></div></div>`;
+  const head=pageHead({eye:`Planner · ${wk?"Week":DOW[d0.getDay()]+" "+short(TODAY)}`,title:wk?`${short(days[0])} – ${short(days[6])}`:"Today",
+    sub:`${wk?`<button class="iconbtn" data-week="-1" aria-label="Previous week" style="width:36px;height:36px">${I.back}</button><button class="iconbtn" data-week="1" aria-label="Next week" style="width:36px;height:36px;transform:scaleX(-1)">${I.back}</button>`:""}${segHTML()}<button class="btn small ${planOpen?"":"soft"}" data-planopen aria-pressed="${planOpen}">${planOpen?"Hide your projects":"Your projects ›"}</button>`});
   if(wk){
     const planned=S.tasks.filter(t=>t.date&&days.includes(t.date)).length;const base=median(S.weekHistory);const unsched=S.tasks.filter(t=>!t.date&&!t.done&&t.projectId).length;
     const msg=planned>base+1?`You've planned ${planned} tasks this week. You usually finish about ${base}. Want to move ${planned-base} to next week?`:planned<base-1?`Only ${planned} planned this week; you usually finish about ${base}. ${unsched} project tasks are still waiting for a day.`:`${planned} planned, right around your usual ${base}. Good balance. ${unsched} project tasks are still waiting for a day.`;
@@ -2153,11 +2175,11 @@ function mapInner0(compact){
 }
 function archSheet(){const ar=S.areas.filter(a=>a.archived);sheet(`<h3>Archived areas</h3><p class="small muted">They're off the Map and don't lose paw prints. Everything in them is kept.</p><div class="stack" style="gap:8px">${ar.map(a=>`<div class="card row between"><span class="row" style="gap:10px"><span class="plot" style="width:40px;height:40px;border-radius:12px">${BLD[a.icon].svg}</span><span><b>${esc(a.name)}</b><span class="small muted" style="display:block">Archived ${a.archivedOn?short(a.archivedOn):""}</span></span></span><button class="btn small soft" data-unarch="${a.id}">Bring back</button></div>`).join("")||`<div class="empty">Nothing archived.</div>`}</div>`,el=>el.addEventListener("click",e=>{const x=e.target.closest("[data-unarch]");if(!x)return;const a=areaOf(x.dataset.unarch);(a.archSpans=a.archSpans||[]).push([a.archivedOn||TODAY,TODAY]);a.archived=false;delete a.archivedOn;closeSheet();render();toast(a.name+" is back on the Map");}));}
 function vMap(){const na=S.areas.filter(a=>a.archived).length;
-  return `<div class="home"><div class="row between" style="margin-bottom:10px"><div><span class="eyebrow">Your life</span><h2>The map</h2></div><button class="btn small" data-go="newArea">+ New area</button></div>${na?`<div class="archrow"><button class="link small" data-archlist>Archived · ${na}</button></div>`:""}${mapInner(false)}</div>`;
+  return `<div class="home">${pageHead({eye:"Your life",title:"The map",right:`${na?`<button class="link small" data-archlist style="margin-right:4px">Archived · ${na}</button>`:""}<button class="btn small" data-go="newArea">+ New area</button>`})}${mapInner(false)}</div>`;
 }
 function vPlanner(){
   const right=route.name==="map"?`<div class="card" style="text-align:center;padding:30px 20px"><b>Pick an area to plan it</b><div class="small muted" style="margin-top:4px">Its projects, team and loose tasks open here, beside the map.</div></div>`:route.name==="area"?vArea():vProject();
-  return `<div class="row between" style="margin-bottom:12px"><div><span class="eyebrow">Your life</span><h2>The map</h2></div><button class="btn small" data-go="newArea">+ New area</button></div><div class="planner"><div class="mapcol">${mapInner(true)}</div><div class="pane">${right}</div></div>`;
+  return `${pageHead({eye:"Your life",title:"The map",right:`<button class="btn small" data-go="newArea">+ New area</button>`})}<div class="planner"><div class="mapcol">${mapInner(true)}</div><div class="pane">${right}</div></div>`;
 }
 /* ================= AREA ================= */
 const typeName=t=>({deliverable:"Deliverable",event:"Event",repeating:"Repeating"}[t]||t);
@@ -2226,8 +2248,7 @@ function vArea(){
   const notesH=notes.length?secBox(`Notes · ${notes.length}`,`<div class="stack" style="gap:6px">${notes.map(n=>`<div class="notecard" data-editnote="${n.id}" role="button" tabindex="0" style="cursor:pointer"><b>${n.pinned?"📌 ":""}${esc(n.title)}</b>${n.body?`<div class="small">${esc(n.body)}</div>`:""}</div>`).join("")}</div>`,`<button class="link small" data-newnotea="${a.id}">+ Note</button>`):"";
   const btns=(!projH||!notesH)?`<div class="areabtns">${projH?"":`<button class="btn small soft" data-go="newProject" data-area="${a.id}">+ New project</button>`}${notesH?"":`<button class="btn small soft" data-newnotea="${a.id}">+ Note</button>`}</div>`:"";
   const tabs=`<div class="tabs" role="tablist" style="margin:14px 0">${[["tasks","Tasks"],["team","Team"+(ppl.length?" · "+ppl.length:"")]].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-atab="${k}">${l}</button>`).join("")}</div>`;
-  const head=`<button class="back" data-back>${I.back} Map</button>
-  <div class="row between" style="align-items:flex-start"><div class="row ahead" style="align-items:flex-start"><span class="plotwrap"><span class="plot" style="width:56px;height:56px;border-radius:16px">${BLD[a.icon].svg}</span>${fxHTML(lk)}</span><div><h2>${esc(a.name)}</h2>${pawsHTML(a)}<div style="margin-top:4px">${stateChip(a)}</div></div></div><button class="iconbtn" data-areaset="${a.id}" aria-label="Area settings">${I.gear}</button></div>`;
+  const head=pageHead({back:1,title:esc(a.name),right:`<button class="iconbtn" data-areaset="${a.id}" aria-label="Area settings">${I.gear}</button>`})+`<div class="row ahead"><span class="plotwrap"><span class="plot" style="width:56px;height:56px;border-radius:16px">${BLD[a.icon].svg}</span>${fxHTML(lk)}</span><div>${pawsHTML(a)}<div style="margin-top:4px">${stateChip(a)}</div></div></div>`;
   if(tab==="team")return head+tabs+`<div class="stack">${areaTeamHTML(a)}</div>`;
   const right=looseH+notesH;
   if(isTab()&&right&&projH)return head+tabs+`<div class="two" style="grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr)"><div class="stack">${projH}${btns}</div><div class="stack">${right}</div></div>`;
@@ -2274,8 +2295,8 @@ function areaSetSheet(aid){const a=areaOf(aid);let name=a.name,sh={...showOf(a)}
 let draftArea=null;
 function vNewArea(){
   if(!draftArea)draftArea={name:"New area",icon:"campsite",check:"weekly",look:"gentle",team:false,show:{cats:true,grass:false,fire:false}};
-  return `<button class="back" data-back>${I.back} Map</button><span class="eyebrow">New area</span>
-  <div class="stack" style="margin-top:8px">
+  return `${pageHead({back:1,title:"New area"})}
+  <div class="stack">
   <div class="titleedit"><input type="text" id="aname" value="${esc(draftArea.name)}" aria-label="Area name"><span style="color:var(--ink-soft)">${I.pencil.replace("<svg",'<svg width="20" height="20"')}</span></div>
   <span class="eyebrow">Choose icon</span>
   <div class="icongrid">${Object.entries(BLD).filter(([k])=>k!=="house"&&k!=="collector"&&k!=="people").map(([k,v])=>`<button class="iconpick" data-icon="${k}" aria-pressed="${draftArea.icon===k}">${v.svg}${v.label}</button>`).join("")}</div>
@@ -2315,7 +2336,7 @@ function vNewProject(){
     ${d.stages.map((n,i)=>`<div class="row" style="gap:6px"><input type="text" data-stn="${i}" value="${esc(n)}" placeholder="${ph[i]||"Step "+(i+1)}" aria-label="Step ${i+1}"><button class="iconbtn" data-rmstg="${i}" aria-label="Remove step" style="width:36px;height:36px;flex:none">×</button></div>`).join("")}
     <button class="link small" id="addstg" style="align-self:flex-start">+ Add a step</button></div>`;
   }
-  return `<button class="back" data-back>${I.back} ${an}</button><span class="eyebrow">New project in ${an}</span><h2 style="margin-bottom:12px">New project</h2>
+  return `${pageHead({back:1,eye:backTo()===areaOf(route.area)?.name?"":an,title:"New project"})}
   <div class="stack">${q}
   ${d.kind?`<label class="field">Project name<input type="text" id="pname" value="${esc(d.name)}" placeholder="${{deliverable:"e.g. Merch",meeting:"e.g. Tuesday team meeting",pipeline:"e.g. Job search"}[d.kind]}"></label>
   <label class="field"><span>Description <span class="muted" style="font-weight:600">(optional)</span></span><input type="text" id="pdesc" value="${esc(d.desc)}" placeholder="What is this project about?"></label>
@@ -2395,9 +2416,8 @@ function vProject(){
   let strip="";
   if(!p.noStages&&kd==="deliverable"){const s0=Math.min(ps,...p.stages.map(x=>parse(x.start))),s1=Math.max(pe||ps,...p.stages.map(x=>parse(x.end)));const span=Math.max(DAY,s1-s0+DAY);const tp=Math.max(0,Math.min(100,(T0-s0)/span*100));
     strip=`<div class="strip" aria-label="Stages over time">${p.stages.map(x=>{const l=(parse(x.start)-s0)/span*100,w=Math.max(2,(parse(x.end)-parse(x.start)+DAY)/span*100);return `<div class="seg" style="left:${l}%;width:${Math.min(100-l,w)}%;background:${stageCol(p,x.name)}" title="${esc(x.name)}: ${short(x.start)} – ${short(x.end)}">${esc(x.name)}</div>`;}).join("")}<div class="now" style="left:${tp}%" title="Today"></div></div>`;}
-  const header=`<button class="back" data-back>${I.back} ${esc(areaOf(p.areaId)?.name)}</button>
-  <div class="row between"><span class="tag">${esc(timing(p))}${p.closed?" · closed":""}</span><div class="row" style="gap:10px">${kd==="deliverable"&&!p.noStages?`<span class="small muted">${p.type==="event"?"In":"Stage"}: <b>${esc(st.name)}</b></span>`:""}<button class="iconbtn" data-projset="${p.id}" aria-label="Project settings">${I.gear}</button></div></div>
-  <h2 style="margin:6px 0 2px">${esc(p.name)}</h2>${p.desc?`<div class="small">${esc(p.desc)}</div>`:""}${p.target?`<div class="small muted">Goal: ${esc(p.target)}</div>`:""}
+  const header=pageHead({back:1,title:esc(p.name),right:`<button class="iconbtn" data-projset="${p.id}" aria-label="Project settings">${I.gear}</button>`})+`
+  <div class="row between"><span class="tag">${esc(timing(p))}${p.closed?" · closed":""}</span><div class="row" style="gap:10px">${kd==="deliverable"&&!p.noStages?`<span class="small muted">${p.type==="event"?"In":"Stage"}: <b>${esc(st.name)}</b></span>`:""}</div></div><div style="height:6px"></div>${p.desc?`<div class="small">${esc(p.desc)}</div>`:""}${p.target?`<div class="small muted">Goal: ${esc(p.target)}</div>`:""}
   <div class="row between" style="margin-top:8px;gap:10px"><span class="small"><b>${esc(facts)}</b></span>${kd==="meeting"||p.closed?"":`<button class="link small" style="white-space:nowrap;flex:none" data-editstages="${p.id}">${kd==="pipeline"?"Edit steps":p.noStages?"Add stages":"Edit stages"}</button>`}</div>
   ${projEventsRow(p)}${strip}${kd==="pipeline"?"":`<div class="bar" style="margin:8px 0 0"><i style="width:${pr.pct}%"></i></div>`}${over}
   <div class="tabs" role="tablist" style="margin:14px 0">${[["tasks","Tasks"],["team","Team"],["status","Status"]].map(([k,l])=>`<button role="tab" aria-selected="${view===k}" data-pview="${k}">${l}${k==="team"&&(p.people||[]).length?" · "+p.people.length:""}</button>`).join("")}</div>`;
@@ -2446,7 +2466,7 @@ function vMailbox(){
   ensureGuesses();
   const sortable=S.mail.some(m=>m.guess!=null);
   const un=unorganised().length;
-  const head=`<div class="mailhead"><button class="back" data-back style="margin-bottom:0">${I.back} Home</button><div class="mhead"><div><span class="eyebrow">Mailbox</span><h2 style="white-space:nowrap">${S.mail.length?S.mail.length+" in the pile":"All sorted"}</h2></div><div class="row wrap" style="gap:6px;justify-content:flex-end">${sortable?`<button class="btn small" id="fileall">File all as guessed</button>`:""}<button class="btn small soft" data-go="taskbox">Task box${un?" · "+un:""}</button></div></div>${hintOnce("mail",`<span class="small muted">Swipe right to file a card as the cat guessed. Swipe left to choose yourself.</span>`)}</div>`;
+  const head=`<div class="mailhead">${pageHead({back:1,eye:"Mailbox",title:S.mail.length?S.mail.length+" in the pile":"All sorted",right:`<button class="btn small soft" data-go="taskbox">Task box${un?" · "+un:""}</button>`,sub:sortable?`<button class="btn small" id="fileall">File all as guessed</button>`:""})}${hintOnce("mail",`<span class="small muted">Swipe right to file a card as the cat guessed. Swipe left to choose yourself.</span>`)}</div>`;
   const pile=`<div class="pile" id="pile">${S.mail.length?S.mail.map(m=>`<div class="swipe" data-swipe="${m.id}"><div class="reveal ok">${I.box} File it</div><div class="reveal alt">Change ${I.pencil}</div><div class="mcard" data-mail="${m.id}" tabindex="0"><div class="row between" style="gap:8px;align-items:flex-start"><b class="mtext" style="flex:1;min-width:0">${esc(m.text)}</b>${gpillHTML(m)}</div></div></div>`).join(""):`<div class="empty">Nothing in the pile. Type below.</div>`}</div>`;
   const sortbar=`<div class="sortbar"><div class="boxes" style="padding:0">${BUCKETS.map(([k,l,ic])=>`<div class="box5" data-box="${k}">${I[ic]}${l}</div>`).join("")}</div><div class="row between"><span class="hint">Drag a card into a box to overrule the cat.</span>${sortable?`<button class="link small" id="fileall">File all as guessed</button>`:""}</div></div>`;
   const composer=`<form class="composer" id="composer"><input type="text" id="mailin" placeholder="Type anything, sort it later" aria-label="New mailbox card" autocomplete="off"><button class="send" aria-label="Add to pile">+</button></form>`;
@@ -2543,7 +2563,7 @@ function looseBody(aid){
   ${ts.length?`<div class="tray"><span class="hint">Drag one onto a project, or leave it loose — that's fine too.</span><div class="row wrap" style="gap:6px">${targets}</div></div>`:""}`;
 }
 function vTaskbox(){const ts=unorganised();const areas=liveAreas();
-  return `<button class="back" data-back>${I.back} Mailbox</button><div class="row between" style="align-items:flex-end"><div><span class="eyebrow">Mailbox</span><h2>Task box</h2></div><span class="small muted">${plural(ts.length,"task")}</span></div>
+  return `${pageHead({back:1,title:"Task box",right:`<span class="small muted">${plural(ts.length,"task")}</span>`})}
   <p class="small muted" style="margin:4px 0 12px">Give each one an area. It moves into that area's loose tasks.</p>
   <div class="tbgrid">${ts.map(t=>`<div class="card tbcard"><div class="row" style="align-items:flex-start;gap:10px"><div style="flex:1;min-width:0;cursor:pointer" data-edittask="${t.id}" role="button" tabindex="0"><b>${esc(t.title)}</b>${t.due?`<div class="small muted">Due ${dueLbl(t.due)}</div>`:""}</div></div>
   <div class="row wrap" style="gap:6px;margin-top:10px">${areas.map(a=>`<button class="chip areapick" data-tbarea="${t.id}|${a.id}"><span class="plot">${(BLD[a.icon]||BLD.house).svg}</span>${esc(a.name)}</button>`).join("")||`<span class="small muted">Make an area on the Map first.</span>`}</div>
@@ -2556,7 +2576,7 @@ function vNotes(){
   const pinned=S.notes.filter(n=>n.pinned).sort((a,b)=>(a.order||0)-(b.order||0));
   const match=n=>noteFilter==="all"||(noteFilter==="none"?!n.areaId:n.areaId===noteFilter);
   const rest=S.notes.filter(n=>!n.pinned&&match(n));const pin=pinned.filter(match);
-  return `<button class="back" data-back>${I.back} Journal</button><div class="row between"><div><span class="eyebrow">Journal</span><h2>Notes</h2></div><button class="btn small" id="newnote">+ Note</button></div>
+  return `${pageHead({back:1,title:"Notes",right:`<button class="btn small" id="newnote">+ Note</button>`})}
   <div class="hscroll" style="margin-top:10px"><button class="chip ${noteFilter==="all"?"on":""}" data-nf="all" style="padding:7px 12px">All · ${S.notes.length}</button>${S.areas.map(a=>{const n=S.notes.filter(x=>x.areaId===a.id).length;return n?`<button class="chip ${noteFilter===a.id?"on":""}" data-nf="${a.id}" style="padding:7px 12px">${esc(a.name)} · ${n}</button>`:"";}).join("")}<button class="chip ${noteFilter==="none"?"on":""}" data-nf="none" style="padding:7px 12px">No area</button></div>
   <div class="stack" style="margin-top:12px">${pin.length?secBox("Pinned",`${hintOnce("notes",`<span class="small muted" style="margin-top:-6px">Use the arrows to reorder.</span>`)}${pin.map((n,i)=>`<div class="pinrow"><div class="notecard" style="flex:1" data-editnote="${n.id}"><b>${esc(n.title)}</b>${n.body?`<div class="small">${esc(n.body)}</div>`:""}<div class="small muted">${esc(areaName(n.areaId))}</div></div><div class="ctl"><button data-nup="${n.id}" aria-label="Move up" ${i===0?"disabled":""}>↑</button><button data-ndn="${n.id}" aria-label="Move down" ${i===pin.length-1?"disabled":""}>↓</button></div></div>`).join("")}`):""}
   ${rest.length?secBox("Everything else",rest.map(n=>`<div class="notecard" data-editnote="${n.id}"><b>${esc(n.title)}</b>${n.body?`<div class="small">${esc(n.body)}</div>`:""}<div class="small muted">${esc(areaName(n.areaId))}</div></div>`).join("")):""}
@@ -2583,8 +2603,8 @@ function vEvents(){
   else{if(!evMonth){const d=new Date(T0);evMonth=[d.getFullYear(),d.getMonth()];}const [cy,cm]=evMonth;const first=new Date(cy,cm,1);const gridStart=first.getTime()-((first.getDay()+6)%7)*DAY;const cells=[...Array(42)].map((_,i)=>dstr(gridStart+i*DAY));
     body=`<div class="card stack"><div class="row between"><b>${MON[cm]} ${cy}</b><div class="row"><button class="iconbtn" data-evm="-1" aria-label="Previous month" style="width:34px;height:34px">${I.back}</button><button class="iconbtn" data-evm="1" aria-label="Next month" style="width:34px;height:34px;transform:scaleX(-1)">${I.back}</button></div></div>
     <div class="cal evcal">${["M","T","W","T","F","S","S"].map(x=>`<div class="dow">${x}</div>`).join("")}${cells.map(ds=>{const dd=new Date(parse(ds));const evs=eventsOn(ds).filter(evMatch);return `<div class="day ${dd.getMonth()!==cm?"out":""} ${ds===TODAY?"today":""}" data-evday="${ds}" role="button" tabindex="0" style="cursor:pointer">${dd.getDate()}${evs.slice(0,2).map(e=>`<span class="ev ${e.countdown?"cdn":""}">${esc(e.title)}</span>`).join("")}${evs.length>2?`<span class="cmore">+${evs.length-2}</span>`:""}</div>`;}).join("")}</div><div class="small muted">Yellow ones are countdowns. Tap a day to see it, move or skip one meeting, or add an event.</div></div>`;}
-  return `<button class="back" data-back>${I.back} Journal</button><div class="row between"><div><span class="eyebrow">Journal</span><h2>Events</h2></div></div>
-  <div class="stack" style="margin-top:12px">
+  return `${pageHead({back:1,title:"Events"})}
+  <div class="stack">
   ${filters}${body}</div>`;
 }
 /* ================= JOURNAL ================= */
@@ -2608,7 +2628,7 @@ function vJournal(){
   const msH=!ms.length?"":`<div class="card stack" style="gap:8px"><span class="eyebrow">Milestones</span><div class="tline">${ms.slice(0,6).map(m=>`<div class="ms"><small>${nice(m.date)}${m.areaId?" · "+esc(areaName(m.areaId)):""}</small><b>${esc(m.text)}</b>${catIcons(m.cats)}</div>`).join("")||`<div class="small muted">Finish a stage or close a project and it lands here.</div>`}</div></div>`;
   const totH=!(S.log||[]).length?"":`<div class="card stack" style="gap:8px"><div class="row between"><span class="eyebrow">Total</span><span class="small muted">Since you started</span></div>${donutHTML(S.log||[])}</div>`;
   const btns=`<div class="jbtns j5"><button class="jbtn jb1" data-go="notes">${I.note}Notes</button><button class="jbtn jb2" data-go="events">${I.tie}Events</button><button class="jbtn jb3" data-go="collection">${I.paw}Cats</button><button class="jbtn jb3" data-go="people">${I.people}People</button></div>`;
-  const head=`<span class="eyebrow">Journal</span><h2 style="margin-bottom:12px">This week</h2>`;
+  const head=pageHead({eye:"Journal",title:"This week"});
   if(isTab()){const L=napsHTML()+diaryH+msH,Rt=gridH+donutH+totH;return head+`<div class="stack">${btns}${repH}${praise}${L?`<div class="two"><div class="stack" style="min-width:0">${L}</div><div class="stack" style="min-width:0">${Rt}</div></div>`:Rt}</div>`;}
   return head+`<div class="stack">${btns}${repH}${praise}${diaryH}${gridH}${donutH}${msH}${totH}</div>`;
 }
@@ -2622,8 +2642,8 @@ function napsHTML(){
     return `<div class="naprow"><span class="napcat">${catSVG(catColor(d.cat),true)}</span><div class="napname"><b>${esc(d.name)}</b><small>${esc(d.cat||"No cat")} · ${d.freq==="weekly"?"every "+DOWL[d.day]:"daily"}</small></div><div class="napdots">${cells}</div><div class="napscore"><b>${sc.pct==null?"–":sc.pct}</b><small>nap score</small></div></div>`;}).join("");
   return secBox("Naps · last 7 days",`<div class="naphead"><span></span><span></span><div class="napdots">${days.map(ds=>`<i class="ndl">${DOW[new Date(parse(ds)).getDay()][0]}</i>`).join("")}</div><span></span></div>${rows}<p class="hint" style="margin-top:8px">Habit done = its cat naps. Nap score = naps out of the days one was due, last 4 weeks.</p>`);}
 function vCollection(){const mine=myCats();const all=allCats();
-  return `<button class="back" data-back>${I.back} Back</button><span class="eyebrow">Cat collector</span><h2>${mine.length} of ${all.length} cats</h2>
-  <p class="small muted" style="margin:4px 0 12px">Cats visit areas that are thriving on the Map, and sometimes a new one comes along to collect. Each cat you collect is one more daily. Collected cats drop by Home now and then and leave you something.</p>
+  return `${pageHead({back:1,eye:"Cat collector",title:`${mine.length} of ${all.length} cats`})}
+  <p class="small muted" style="margin:0 0 12px">Cats visit areas that are thriving on the Map, and sometimes a new one comes along to collect. Each cat you collect is one more daily. Collected cats drop by Home now and then and leave you something.</p>
   <div class="collgrid">${all.map(([n,c])=>{const got=mine.find(x=>x.name===n);const mm=(S.mementos||[]).filter(m=>m.cat===n).length;return got?`<button class="card" data-catinfo="${esc(n)}">${catSVG(c,false)}<b class="small">${esc(n)}</b><span class="small muted" style="font-size:11px">${esc(got.where)}</span>${mm?`<span class="memn">${mm} memento${mm===1?"":"s"}</span>`:""}</button>`:`<div class="card locked">${catSVG(c,false)}<b class="small">???</b><span class="small muted" style="font-size:11px">Not met yet</span></div>`;}).join("")}</div>`;}
 function catInfoSheet(n){const c=myCats().find(x=>x.name===n);if(!c)return;const mm=(S.mementos||[]).filter(m=>m.cat===n);const d=S.dailies.find(x=>x.cat===n);const vis=(S.catVisits||[]).filter(v=>v.cat===n);
   sheet(`<div class="stack" style="align-items:center;text-align:center;gap:6px"><div class="catbig">${catSVG(c.color,false)}</div><h3>${esc(n)}</h3><p class="small" style="margin:0">${esc(CATINFO[n]||"")}</p><span class="small muted">${esc(c.where)}</span></div>
@@ -2632,7 +2652,7 @@ function catInfoSheet(n){const c=myCats().find(x=>x.name===n);if(!c)return;const
 
 /* ================= SETTINGS ================= */
 function vSettings(){const N=S.notif;
-  return `<span class="eyebrow">Settings</span><h2 style="margin-bottom:12px">Settings</h2><div class="stack">
+  return `${pageHead({back:1,title:"Settings"})}<div class="stack">
   <label class="field">Your name<input type="text" id="setname" value="${esc(S.name)}"></label>
   <div class="card"><b>Notifications</b><div class="small muted" style="margin:2px 0 6px">The cat sends a morning plan. Only tasks with a lit bell ping on their own.</div>
   <div class="setrow"><span class="small"><b>Morning plan</b></span><span class="row" style="gap:8px"><input type="time" value="${N.morningAt}" data-nt="morningAt"><button class="toggle" data-ntog="morning" aria-pressed="${N.morning}" aria-label="Morning plan"></button></span></div>
@@ -2641,7 +2661,7 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  ${calCardHTML()}<button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 29 Dec · calendar fixes</div></div>`;
+  ${calCardHTML()}<button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 30 Dec · one header</div></div>`;
 }
 
 /* ================= TEST BUILD: CALENDAR IMPORTER ================= */
@@ -2786,7 +2806,7 @@ let impErr="";
 function vImportCal(){
   if(!route.cal||!cals()[route.cal]){
     const list=Object.entries(cals());
-    return `<button class="back" data-back>${I.back} Settings</button><h2 style="margin-bottom:14px">Calendar Importer</h2>
+    return `${pageHead({back:1,title:"Calendar Importer"})}
     <div class="stack">
       <label class="btn" style="text-align:center;cursor:pointer">Choose an .ics file<input type="file" id="impfile" accept=".ics,text/calendar" hidden></label>
       ${impErr?`<div class="small" style="color:var(--danger)">${esc(impErr)}</div>`:""}
@@ -2800,7 +2820,7 @@ function vImportCal(){
   const areaRow=`<span class="small" style="font-weight:800">Assign all events below to…</span><div class="row wrap" style="gap:6px;margin-top:6px">${liveAreas().map(a=>`<button class="chip ${IC.area===a.id?"on":""}" data-impdef="${a.id}" style="padding:6px 10px">${esc(a.name)}</button>`).join("")}<button class="chip ${IC.area===null?"on":""}" data-impdef="" style="padding:6px 10px">No area</button></div>`;
   const body=todo.length?`${areaRow}${sec("repeat","Repeating")}${sec("once","One-off")}`:`<div class="card" style="text-align:center"><b>Nothing new</b></div>`;
   const n=keep.length;
-  return `<div class="imphead"><button class="back" data-back style="margin-bottom:2px">${I.back} Calendar Importer</button><h2>${esc(IC.name)}</h2></div>
+  return `${pageHead({back:1,title:esc(IC.name)})}
   ${body}
   ${todo.length?`<div class="impbar"><button class="btn" data-impadd ${n?"":"disabled"} style="width:100%">${n?`Add ${n} to Quest`:"Add to Quest"}</button></div>`:""}`;
 }
@@ -2860,7 +2880,8 @@ function render(){
   if(route.name==="home"&&homeBub&&!homeBub.shown){const hb=homeBub;setTimeout(()=>{if(homeBub!==hb)return;hb.shown=true;document.querySelector(".secbubble")?.classList.add("show");},switched?650:0);}
   {const ex=document.querySelector("#layer .exec.note");if(ex)ex.outerHTML=summaryHTML();}
   if(route.name==="mailbox"){const pile=document.getElementById("pile");if(pile)pile.scrollTop=pile.scrollHeight;}
-  if(route.name==="calendar"){view.style.setProperty("--vpad",getComputedStyle(view).paddingTop);gMount();}
+  headFit();
+  if(route.name==="calendar")gMount();
   save();
 }
 
@@ -3140,7 +3161,7 @@ let drag=null,rowSwiped=null,dragJustEnded=false;
 /* haptic tick: Android vibrates; iPhone (iOS 18+) gives a tap when a hidden switch is toggled */
 const hapt=(()=>{let lab=null;return ()=>{try{if(navigator.vibrate&&navigator.vibrate(12))return;if(!lab){const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");i.id="hapt-sw";i.tabIndex=-1;i.setAttribute("aria-hidden","true");i.style.cssText="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";lab=document.createElement("label");lab.htmlFor="hapt-sw";lab.setAttribute("aria-hidden","true");lab.style.cssText="position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";document.body.append(i,lab);}lab.click();}catch(_){}};})();
 function autoScroll(){const d=drag;if(!d||!d.ghost)return;const el=d.under;let sc=el&&el.closest(".phcol,.wkscroll");if(!sc)sc=document.getElementById("view");
-  if(sc&&d.py!=null){const r=sc.getBoundingClientRect();const zone=90;let v=0;if(d.py>r.bottom-zone)v=Math.min(1,(d.py-(r.bottom-zone))/zone);else if(d.py<r.top+zone)v=-Math.min(1,((r.top+zone)-d.py)/zone);if(v)sc.scrollTop+=v*v*Math.sign(v)*22;}
+  if(sc&&d.py!=null){const b=sc.getBoundingClientRect(),ph=sc.id==="view"&&sc.querySelector(".phead");const r={bottom:b.bottom,top:ph?ph.getBoundingClientRect().bottom:b.top};const zone=90;let v=0;if(d.py>r.bottom-zone)v=Math.min(1,(d.py-(r.bottom-zone))/zone);else if(d.py<r.top+zone)v=-Math.min(1,((r.top+zone)-d.py)/zone);if(v)sc.scrollTop+=v*v*Math.sign(v)*22;}
   requestAnimationFrame(autoScroll);}
 /* on a phone, calendar items lift after a short hold, so a swipe that starts on one still scrolls */
 function holdDrag(d){d.touch=true;d.hold=setTimeout(()=>{if(drag!==d||d.moved)return;d.moved=true;startGhost(d);hapt();},280);}
