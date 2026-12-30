@@ -681,6 +681,8 @@ button.cat:active{transform:scale(.92)}
 .gslot:nth-child(2n){border-bottom:1px solid #f1edf7}
 .gwev{position:absolute;left:3px;right:3px;border-radius:6px;padding:2px 5px;font-size:11px;font-weight:800;color:#fff;background:var(--c);overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .gwev small{display:block;font-weight:700;opacity:.85}
+.gwev .gt,.gwtask .gt{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.gwev.notime small,.gwtask.notime small{display:none}
 .gallday{min-height:26px;border-bottom:1px solid var(--line);padding:2px;display:flex;flex-direction:column;gap:2px}
 .gagenda .gday{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .rounds .rnd{border-top:1px solid var(--line);padding:10px 0}
@@ -1184,7 +1186,7 @@ html,body{overflow:hidden}
 .phcol>.eyebrow{padding:2px 2px 0}
 .phcol .planpanel{position:static;max-height:none;overflow:visible}
 
-/* Calendar: 4 days or a week fill the width; swipe sideways forever */
+/* Calendar: 4 days fill the width; swipe sideways forever */
 .g4wrap{overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-left:48px;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#fff;scrollbar-width:none}
 .g4wrap::-webkit-scrollbar{display:none}
 .gweek.g4{overflow:visible;border:0;border-radius:0}
@@ -1749,27 +1751,31 @@ function eventPop(eid,ds){const e0=S.events.find(x=>x.id===eid);if(!e0)return;co
     if(x.id==="ep_del"){const snap=JSON.stringify(S.events);const undo=()=>{S.events=JSON.parse(snap);render();};
       if(e0.repeat==="none"){S.events=S.events.filter(y=>y!==e0);closeSheet();render();toast("Event deleted","Undo",undo);return;}
       closeSheet(true);recurChoice("Delete recurring event",mode=>{if(mode==="this"){e0.exceptions=e0.exceptions||{};e0.exceptions[origOf(e0,ds)]=null;}else if(mode==="following"){e0.until=dstr(parse(ds)-DAY);}else{S.events=S.events.filter(y=>y!==e0);}render();toast("Deleted","Undo",undo);});}}));}
-/* 4 days and Week share one sideways strip. It holds GPAD days either side of where you are, and is rebuilt around you when you get near an end. */
+/* 4 days is one sideways strip. It holds GPAD days either side of where you are, and is rebuilt around you when you get near an end. */
 const GPAD=28,GHOUR=48;let gFrom=null;
 const gVis=e=>!gHide[e.areaId||"none"];
-const gCols=()=>gView==="week"?7:4;
+const gCols=()=>4;
 const gAdd=(ds,n)=>{const d=new Date(parse(ds));d.setDate(d.getDate()+n);return dstr(d.getTime());};
-const gMonday=ds=>gAdd(ds,-((new Date(parse(ds)).getDay()+6)%7));
-const gFirst=()=>gView==="week"?gMonday(gStart()):gStart();
+const gFirst=()=>gStart();
 function gRange(ds){const z=gAdd(ds,gCols()-1);return short(ds)+" – "+short(z);}
 function gEye(){const y=(gView==="schedule"?gStart():gAdd(gFirst(),gCols()-1)).slice(0,4);return "Calendar"+(y!==TODAY.slice(0,4)?" · "+y:"");}
 function gStrip(first){gFrom=gAdd(first,-GPAD);const vis=gVis,H0=7,H1=23;const days=[...Array(GPAD*2+gCols())].map((_,i)=>gAdd(gFrom,i));
-  return `<div class="gweek g4" style="width:calc(${GHOUR}px + ${days.length} * (100% - ${GHOUR}px) / ${gCols()});grid-template-columns:${GHOUR}px repeat(${days.length},minmax(0,1fr))"><div class="wh gst"></div>${days.map(ds=>{const dd=new Date(parse(ds));return `<div class="wh ${ds===TODAY?"today":""} ${gCols()===4||dd.getDay()===1?"snap":""}">${DOW[dd.getDay()]} ${dd.getDate()}${gCols()===4&&dd.getDate()===1?" "+MON[dd.getMonth()]:""}</div>`;}).join("")}
+  return `<div class="gweek g4" style="width:calc(${GHOUR}px + ${days.length} * (100% - ${GHOUR}px) / ${gCols()});grid-template-columns:${GHOUR}px repeat(${days.length},minmax(0,1fr))"><div class="wh gst"></div>${days.map(ds=>{const dd=new Date(parse(ds));return `<div class="wh ${ds===TODAY?"today":""} snap">${DOW[dd.getDay()]} ${dd.getDate()}${dd.getDate()===1?" "+MON[dd.getMonth()]:""}</div>`;}).join("")}
     <div class="hr gst" style="height:auto;border-bottom:1px solid var(--line);font-size:9px;padding:4px">all day</div>${days.map(ds=>{const evs=eventsOn(ds).filter(vis).filter(e=>!e.time);const ts=gTasks?S.tasks.filter(t=>t.date===ds&&!t.done&&!t.time):[];return `<div class="gallday gcol" data-cday="${ds}">${evs.map(e=>`<div class="gev" data-calev="${e.id}|${ds}" style="--c:${evCol(e)}">${esc(e.title)}</div>`).join("")}${ts.map(t=>`<span class="gtask" data-caltask="${t.id}" role="button" tabindex="0" title="Drag into a time slot to block time for it">☐ ${esc(t.title)}</span>`).join("")}</div>`;}).join("")}
     <div class=" gst">${[...Array(H1-H0)].map((_,i)=>`<div class="hr">${(H0+i)%12||12}${H0+i<12?"am":"pm"}</div>`).join("")}</div>
-    ${days.map(ds=>{const evs=eventsOn(ds).filter(vis).filter(e=>e.time);return `<div class="gcol">${[...Array((H1-H0)*2)].map((_,k)=>{const m=H0*60+k*30;const hh=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");return `<div class="gslot" data-cslot="${ds}|${hh}"></div>`;}).join("")}${evs.map(e=>{const st=Math.max(H0*60,toMin(e.time)),en=Math.min(H1*60,toMin(e.end||addMin(e.time,60)));return `<div class="gwev" data-calev="${e.id}|${ds}" style="--c:${evCol(e)};top:${(st-H0*60)/30*20}px;height:${Math.max(20,(en-st)/30*20-2)}px">${esc(e.title)}<small>${fmtTime(e.time)}${e.end?" – "+fmtTime(e.end):""}</small></div>`;}).join("")}${gTasks?S.tasks.filter(t=>t.date===ds&&t.time).map(t=>{const st=Math.max(H0*60,toMin(t.time)),en=Math.min(H1*60,toMin(t.end||addMin(t.time,60)));return `<div class="gwtask ${t.done?"done":""}" data-caltask="${t.id}" style="--c:${t.areaId?(AREACOL[t.areaId]||"#8b7bd8"):"#6f6884"};top:${(st-H0*60)/30*20}px;height:${Math.max(20,(en-st)/30*20-2)}px" title="Time block. Drag to move it, or back to the all-day row to unblock">${t.done?"☑":"☐"} ${esc(t.title)}<small>${fmtTime(t.time)}${t.end?" – "+fmtTime(t.end):""}</small></div>`;}).join(""):""}</div>`;}).join("")}</div>`;}
+    ${days.map(ds=>{const evs=eventsOn(ds).filter(vis).filter(e=>e.time);return `<div class="gcol">${[...Array((H1-H0)*2)].map((_,k)=>{const m=H0*60+k*30;const hh=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");return `<div class="gslot" data-cslot="${ds}|${hh}"></div>`;}).join("")}${evs.map(e=>{const st=Math.max(H0*60,toMin(e.time)),en=Math.min(H1*60,toMin(e.end||addMin(e.time,60)));return `<div class="gwev" data-calev="${e.id}|${ds}" style="--c:${evCol(e)};top:${(st-H0*60)/30*20}px;height:${Math.max(20,(en-st)/30*20-2)}px"><span class="gt">${esc(e.title)}</span><small>${fmtTime(e.time)}${e.end?" – "+fmtTime(e.end):""}</small></div>`;}).join("")}${gTasks?S.tasks.filter(t=>t.date===ds&&t.time).map(t=>{const st=Math.max(H0*60,toMin(t.time)),en=Math.min(H1*60,toMin(t.end||addMin(t.time,60)));return `<div class="gwtask ${t.done?"done":""}" data-caltask="${t.id}" style="--c:${t.areaId?(AREACOL[t.areaId]||"#8b7bd8"):"#6f6884"};top:${(st-H0*60)/30*20}px;height:${Math.max(20,(en-st)/30*20-2)}px" title="Time block. Drag to move it, or back to the all-day row to unblock"><span class="gt">${t.done?"☑":"☐"} ${esc(t.title)}</span><small>${fmtTime(t.time)}${t.end?" – "+fmtTime(t.end):""}</small></div>`;}).join(""):""}</div>`;}).join("")}</div>`;}
+/* Small cards: drop the time if it can't be read in full, and never cut a line of the name in half */
+function gTidy(){const cs=[...document.querySelectorAll(".g4wrap .gwev,.g4wrap .gwtask")];cs.forEach(c=>{c.classList.remove("notime");c.firstElementChild.style.webkitLineClamp="none";});
+  const m=cs.map(c=>{const t=c.firstElementChild,k=getComputedStyle(c),lh=t.offsetHeight/Math.max(1,Math.round(t.offsetHeight/(parseFloat(k.lineHeight)||parseFloat(k.fontSize)*1.4)));return {c,t,cut:c.scrollHeight>c.clientHeight+1,n:Math.max(1,Math.floor((c.clientHeight-parseFloat(k.paddingTop)+1)/lh))};});
+  m.forEach(x=>{if(x.cut){x.c.classList.add("notime");x.t.style.webkitLineClamp=x.n;}});}
+document.fonts?.ready.then(gTidy);addEventListener("resize",gTidy);
 function gMount(){const w=document.querySelector(".g4wrap");if(!w)return;let last=null,timer=null,touching=false;
   const colW=()=>(w.clientWidth-GHOUR)/gCols();
   const fit=()=>{const i=w.scrollLeft/colW(),cells=w.querySelectorAll(".gallday");let h=26;for(let k=Math.max(0,Math.floor(i+.05));k<Math.min(cells.length,Math.ceil(i-.05)+gCols());k++){const z=cells[k].lastElementChild;if(z)h=Math.max(h,z.offsetTop+z.offsetHeight+3);}w.style.setProperty("--allday",h+"px");};
-  const place=()=>{w.scrollLeft=GPAD*colW();last=GPAD;fit();};
+  const place=()=>{w.scrollLeft=GPAD*colW();last=GPAD;fit();gTidy();};
   const settle=()=>{if(!w.isConnected||touching||drag)return;if(last<gCols()*2||last>GPAD*2-gCols()*2){w.innerHTML=gStrip(gFirst());place();}};
   const queue=()=>{clearTimeout(timer);timer=setTimeout(settle,160);};
-  w.addEventListener("scroll",()=>{if(!w.isConnected)return;const step=gView==="week"?7:1;const i=Math.round(w.scrollLeft/colW()/step)*step;fit();
+  w.addEventListener("scroll",()=>{if(!w.isConnected)return;const i=Math.round(w.scrollLeft/colW());fit();
     if(i!==last){last=i;const ds=gAdd(gFrom,i);if(ds!==gFirst())gDate=ds;
       const t=document.getElementById("gtitle");if(t){t.textContent=gRange(gFirst());document.getElementById("gtitleeye").textContent=gEye();}const n=document.querySelector("[data-gnew]");if(n)n.dataset.gnew=gStart();}
     queue();},{passive:true});
@@ -1794,15 +1800,15 @@ function vCalendar(){
   const vis=e=>!gHide[e.areaId||"none"];
   const head=pageHead({eye:gEye(),id:"gtitle",title:gView==="schedule"?"From "+short(gStart()):gRange(gFirst()),
     right:`<button class="btn small soft" data-gtoday>Today</button><button class="btn small" data-gnew="${gStart()}">+ Create</button>`,
-    sub:`<button class="iconbtn" data-gside aria-label="${gSide?"Hide":"Show"} My calendars" aria-pressed="${gSide}" style="width:34px;height:34px;font-size:16px">☰</button><button class="iconbtn" data-gnav="-1" aria-label="Previous" style="width:34px;height:34px">${I.back}</button><button class="iconbtn" data-gnav="1" aria-label="Next" style="width:34px;height:34px;transform:scaleX(-1)">${I.back}</button><div class="seg2 calseg" role="group" aria-label="View">${[["days","4 days"],["week","Week"],["schedule","Schedule"]].map(([k,l])=>`<button data-gview="${k}" aria-pressed="${gView===k}">${l}</button>`).join("")}</div>`});
+    sub:`<button class="iconbtn" data-gside aria-label="${gSide?"Hide":"Show"} My calendars" aria-pressed="${gSide}" style="width:34px;height:34px;font-size:16px">☰</button><button class="iconbtn" data-gnav="-1" aria-label="Previous" style="width:34px;height:34px">${I.back}</button><button class="iconbtn" data-gnav="1" aria-label="Next" style="width:34px;height:34px;transform:scaleX(-1)">${I.back}</button><div class="seg2 calseg" role="group" aria-label="View">${[["days","4 days"],["schedule","Schedule"]].map(([k,l])=>`<button data-gview="${k}" aria-pressed="${gView===k}">${l}</button>`).join("")}</div>`});
   const side=`<div class="gside card"><span class="eyebrow">My calendars</span>${areas.map(a=>`<button class="cal-toggle ${gHide[a.id]?"":"on"}" data-ghide="${a.id}" style="--c:${AREACOL[a.id]||"#8b7bd8"}"><i></i>${esc(a.name)}</button>`).join("")}<button class="cal-toggle ${gHide.none?"":"on"}" data-ghide="none" style="--c:#6f6884"><i></i>No area</button>
   <span class="eyebrow" style="margin-top:6px">Also show</span><button class="cal-toggle ${gTasks?"on":""}" data-gtasks style="--c:var(--ink-soft)"><i></i>Tasks with a day</button>
-  <div class="small muted" style="margin-top:6px">Hold an event, then drag it to another day${gView!=="schedule"?" or time":""}. For a repeating one you choose: this event, this and following, or all. Tap an empty ${gView==="week"?"slot":"day"} to create.${gView==="week"?" Drag a task from the all-day row into a slot to time-block it; drag it back to unblock.":""}</div></div>`;
+  <div class="small muted" style="margin-top:6px">Hold an event, then drag it to another day${gView!=="schedule"?" or time":""}. For a repeating one you choose: this event, this and following, or all. Tap an empty slot to create.${gView==="days"?" Drag a task from the all-day row into a slot to time-block it; drag it back to unblock.":""}</div></div>`;
   let body="";
   if(gView==="month"){const first=new Date(bd.getFullYear(),bd.getMonth(),1);const gs=first.getTime()-((first.getDay()+6)%7)*DAY;const cells=[...Array(42)].map((_,i)=>dstr(gs+i*DAY));
     body=`<div class="gmonth">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<div class="dow">${x}</div>`).join("")}${cells.map(ds=>{const dd=new Date(parse(ds));const evs=eventsOn(ds).filter(vis);const ts=gTasks?S.tasks.filter(t=>t.date===ds&&!t.done):[];
       return `<div class="gcell ${dd.getMonth()!==bd.getMonth()?"out":""} ${ds===TODAY?"today":""}" data-cday="${ds}"><span class="dn">${dd.getDate()}</span>${evs.slice(0,3).map(e=>`<div class="gev ${e.repeat!=="none"?"rep":""}" data-calev="${e.id}|${ds}" style="--c:${evCol(e)}" title="${esc(e.title)}">${e.time?fmtTime(e.time)+" ":""}${esc(e.title)}</div>`).join("")}${evs.length>3?`<span class="cmore">+${evs.length-3} more</span>`:""}${ts.length?`<span class="gtask">☐ ${plural(ts.length,"task")}</span>`:""}</div>`;}).join("")}</div>`;}
-  else if(gView==="week"||gView==="days")body=`<div class="g4wrap">${gStrip(gFirst())}</div>`;
+  else if(gView==="days")body=`<div class="g4wrap">${gStrip(gFirst())}</div>`;
   else body=`<div class="card gagenda">${gSchedFill()||'<div class="empty">Nothing planned.</div>'}</div>`;
   return head+`<div class="${isTab()?"gcal":"stack"} ${gSide?"":"noside"}">${isTab()&&gSide?side:""}<div style="min-width:0">${body}</div>${!isTab()&&gSide?side:""}</div>`;
 }
@@ -2661,7 +2667,7 @@ function vSettings(){const N=S.notif;
   <div class="setrow"><span class="small"><b>Quiet hours</b></span><span class="row" style="gap:6px"><input type="time" value="${N.quietFrom}" data-nt="quietFrom"><span class="small">to</span><input type="time" value="${N.quietTo}" data-nt="quietTo"></span></div></div>
   <div class="card"><div class="setrow"><span class="small"><b>Suggest more tasks until</b><span class="muted" style="display:block">After this, the cat tells you to rest</span></span><input type="time" id="cutoff" value="${S.cutoff}"></div>
 </div>
-  ${calCardHTML()}<button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 30 Dec · one header</div></div>`;
+  ${calCardHTML()}<button class="btn soft" id="replay">Replay the tutorial</button><button class="btn soft" id="exportdata">Export data</button><button class="btn soft" id="importdata">Import data</button><div class="small muted" style="text-align:center">Quest build 30 Dec · 2</div></div>`;
 }
 
 /* ================= TEST BUILD: CALENDAR IMPORTER ================= */
@@ -2946,7 +2952,7 @@ document.addEventListener("click",e=>{
   if(ds.cslot){if(dragJustEnded)return;const [d,t]=ds.cslot.split("|");eventSheet({},{title:"",date:d,time:t,end:addMin(t,60),repeat:"none",areaId:null,countdown:false});return;}
   if(ds.gview){gView=ds.gview;render();return;}
   if("gtoday" in ds){gDate=TODAY;render();if(gView==="schedule")document.getElementById("view").scrollTop=0;return;}
-  if(ds.gnav){const n=+ds.gnav;const d=new Date(parse(gStart()));gDate=dstr(parse(gStart())+n*(gView==="week"?7:gView==="days"?4:30)*DAY);render();if(gView==="schedule")document.getElementById("view").scrollTop=0;return;}
+  if(ds.gnav){const n=+ds.gnav;const d=new Date(parse(gStart()));gDate=dstr(parse(gStart())+n*(gView==="days"?4:30)*DAY);render();if(gView==="schedule")document.getElementById("view").scrollTop=0;return;}
   if(ds.gnew){eventSheet({},{title:"",date:ds.gnew,time:"",end:"",repeat:"none",areaId:null,countdown:false});return;}
   if(ds.ghide){gHide[ds.ghide]=!gHide[ds.ghide];render();return;}
   if("gtasks" in ds){gTasks=!gTasks;render();return;}
