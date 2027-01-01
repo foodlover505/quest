@@ -1494,6 +1494,7 @@ function seed(){
 }
 let S;
 let FIRSTRUN=false;try{const raw=localStorage.getItem("questapp-v9");if(raw)S=JSON.parse(raw);else{S=emptyState();S.name="";FIRSTRUN=true;}}catch(e){S=emptyState();FIRSTRUN=true;}
+delete S.cals; /* imported calendars are no longer kept */
 const save=()=>{try{localStorage.setItem("questapp-v9",JSON.stringify(S));}catch(e){}cloudQueue();};
 S.visits=(S.visits||0)+1;
 
@@ -2672,7 +2673,7 @@ function vSettings(){const N=S.notif;
 
 /* ================= TEST BUILD: CALENDAR IMPORTER ================= */
 const REPN={none:"Doesn't repeat",weekly:"Every week",fortnightly:"Every 2 weeks",monthly:"Every month",yearly:"Every year"};
-/* ---- .ics reader: events from today to 120 days ahead ---- */
+/* ---- .ics reader: events from tomorrow to 120 days ahead ---- */
 function icsParse(text,TODAY_S,DAYS){
   const DAYMS=86400000;
   const lines=text.replace(/\r\n[ \t]/g,"").replace(/\n[ \t]/g,"").split(/\r?\n/);
@@ -2698,7 +2699,7 @@ function icsParse(text,TODAY_S,DAYS){
     return {d:new Date(t.getFullYear(),t.getMonth(),t.getDate()),time:pad(t.getHours())+":"+pad(t.getMinutes()),allday:false,ms:t.getTime()};}
   const keyOf=o=>{const x=dt(o);return x?ds(x.d):"";};
   const from=new Date(TODAY_S+"T00:00:00"),to=new Date(from.getTime()+DAYS*DAYMS);
-  const inWin=d=>d>=from&&d<to;
+  const inWin=d=>d>from&&d<to;
   const over={};raw.filter(e=>e["RECURRENCE-ID"]).forEach(e=>{(over[e.UID]=over[e.UID]||{})[keyOf(e["RECURRENCE-ID"])]=e;});
   const out=[];
   const push=(e,s,rr)=>{if(String(e.STATUS||"").toUpperCase()==="CANCELLED")return;const st=s,en=dt(e.DTEND);
@@ -2743,10 +2744,9 @@ function mapURL(v){v=(v||"").trim();if(!v)return"";if(isLink(v))return /^https?:
   const apple=/iPhone|iPad|Macintosh/.test(navigator.userAgent);return apple?"https://maps.apple.com/?q="+encodeURIComponent(v):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(v);}
 const locLink=v=>v?`<a class="loclink" href="${esc(mapURL(v))}" target="_blank" rel="noopener">📍 ${esc(v)}</a>`:"";
 function evInfo(e){const L=e.address||"";if(!L&&!e.desc)return"";return `<div class="evinfo">${L?`<div><span class="evlbl">Location</span>${locLink(L)}</div>`:""}${e.desc?`<div><span class="evlbl">Description</span><span class="evdesc">${esc(e.desc)}</span></div>`:""}</div>`;}
-function cals(){S.cals=S.cals||{};return S.cals;}
-function addCal(name,events,link){const cid=(name||"calendar").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"calendar";
-  const prev=cals()[cid];const area=(liveAreas().find(a=>a.name.toLowerCase()===String(name).toLowerCase().split(" ")[0])||{}).id||null;
-  cals()[cid]={name:name||"Calendar",link:link||"",events,area:prev?prev.area:area,dec:prev?prev.dec:{},done:prev?prev.done:{},checked:TODAY};return cid;}
+/* one-shot: the file is sorted, added, then forgotten (never saved) */
+function newImport(name,events){const area=(liveAreas().find(a=>a.name.toLowerCase()===String(name).toLowerCase().split(" ")[0])||{}).id||null;
+  return {name:name||"Calendar",events,area,dec:{}};}
 function rruleText(r,e){const R={};r.split(";").forEach(x=>{const [a,b]=x.split("=");R[a]=b;});const t=e.time?fmtTime(e.time)+(e.end?"–"+fmtTime(e.end):""):"All day";
   const D={SU:"Sunday",MO:"Monday",TU:"Tuesday",WE:"Wednesday",TH:"Thursday",FR:"Friday",SA:"Saturday"};const iv=+(R.INTERVAL||1);const by=(R.BYDAY||"").split(",").filter(Boolean);
   let s="Repeats";
@@ -2756,7 +2756,7 @@ function rruleText(r,e){const R={};r.split(";").forEach(x=>{const [a,b]=x.split(
   else if(R.FREQ==="YEARLY")s="Every year · "+short(e.date);
   return s+" · "+t;}
 function calGroups(c){
-  const ev=(c.events||[]).map((e,i)=>({...e,i})).filter(e=>e.date>=TODAY);
+  const ev=(c.events||[]).map((e,i)=>({...e,i})).filter(e=>e.date>TODAY);
   const out=[],used=new Set(),byUid={};
   ev.filter(e=>e.rrule).forEach(e=>(byUid[e.uid]=byUid[e.uid]||[]).push(e));
   Object.entries(byUid).forEach(([uid,all])=>{
@@ -2786,7 +2786,7 @@ const gDesc=g=>gd(g).desc??g.first.desc;
 const gName=g=>{const n=gd(g).name;return n!=null&&n.trim()?n.trim():g.title;};
 const gArea=g=>{const d=gd(g);return d.area!==undefined?d.area:IC.area;};
 const pinnedNow=()=>S.events.filter(e=>e.countdown).length;
-const pinnedNew=()=>calGroups(IC).filter(g=>gd(g).c==="keep"&&gd(g).cd&&!IC.done[g.id]).length;
+const pinnedNew=()=>calGroups(IC).filter(g=>gd(g).c==="keep"&&gd(g).cd).length;
 function calCardHTML(){return `<button class="card row between" data-impgo style="text-align:left;width:100%"><b>Calendar Importer</b><span aria-hidden="true">›</span></button>`;}
 function impCard(g){
   const d=gd(g),c=d.c||"",e=g.first,r=gRep(g),ar=gArea(g);
@@ -2810,61 +2810,57 @@ function impCard(g){
 let impErr="";
 
 function vImportCal(){
-  if(!route.cal||!cals()[route.cal]){
-    const list=Object.entries(cals());
+  if(!route.sort||!IC){IC=null;
     return `${pageHead({back:1,title:"Calendar Importer"})}
     <div class="stack">
       <label class="btn" style="text-align:center;cursor:pointer">Choose an .ics file<input type="file" id="impfile" accept=".ics,text/calendar" hidden></label>
       ${impErr?`<div class="small" style="color:var(--danger)">${esc(impErr)}</div>`:""}
-      ${list.length?`<span class="eyebrow" style="margin-top:10px">Your calendars</span>${list.map(([cid,c])=>{const left=calGroups(c).filter(g=>!c.done[g.id]).length;return `<button class="card row between" data-impopen="${esc(cid)}" style="text-align:left;width:100%"><span><b class="small">${esc(c.name)}</b>${left?`<span class="small muted" style="display:block">${left} new</span>`:""}</span><span aria-hidden="true">›</span></button>`;}).join("")}`:""}
     </div>`;}
-  IC=cals()[route.cal];
-  const all=calGroups(IC),todo=all.filter(g=>!IC.done[g.id]);
+  const todo=calGroups(IC);
   const keep=todo.filter(g=>gd(g).c==="keep");
   const sec=(k,name)=>{const gs=todo.filter(g=>g.kind===k);if(!gs.length)return"";
     return `<div class="row between" style="margin:16px 0 8px"><span class="eyebrow">${name}</span></div><div class="stack" style="gap:8px">${gs.map(impCard).join("")}</div>`;};
   const areaRow=`<span class="small" style="font-weight:800">Assign all events below to…</span><div class="row wrap" style="gap:6px;margin-top:6px">${liveAreas().map(a=>`<button class="chip ${IC.area===a.id?"on":""}" data-impdef="${a.id}" style="padding:6px 10px">${esc(a.name)}</button>`).join("")}<button class="chip ${IC.area===null?"on":""}" data-impdef="" style="padding:6px 10px">No area</button></div>`;
-  const body=todo.length?`${areaRow}${sec("repeat","Repeating")}${sec("once","One-off")}`:`<div class="card" style="text-align:center"><b>Nothing new</b></div>`;
+  const body=`${areaRow}${sec("repeat","Repeating")}${sec("once","One-off")}`;
   const n=keep.length;
   return `${pageHead({back:1,title:esc(IC.name)})}
   ${body}
-  ${todo.length?`<div class="impbar"><button class="btn" data-impadd ${n?"":"disabled"} style="width:100%">${n?`Add ${n} to Quest`:"Add to Quest"}</button></div>`:""}`;
+  <div class="impbar"><button class="btn" data-impadd ${n?"":"disabled"} style="width:100%">${n?`Add ${n} to Quest`:"Add to Quest"}</button></div>`;
 }
 function impRender(){const v=document.getElementById("view");const y=v.scrollTop;render();v.scrollTop=y;}
 function impAdd(){
-  const todo=calGroups(IC).filter(g=>!IC.done[g.id]);let n=0;const cid=route.cal;
+  const todo=calGroups(IC);let n=0;
   todo.forEach(g=>{const d=gd(g);
-    if(d.c==="skip"){IC.done[g.id]="skip";return;}
     if(d.c!=="keep")return;
-    const r=gRep(g),base={areaId:gArea(g),countdown:!!d.cd,address:(gAddr(g)||"").trim(),desc:(gDesc(g)||"").trim(),src:{cal:cid,uid:g.first.uid}};
+    const r=gRep(g),base={areaId:gArea(g),countdown:!!d.cd,address:(gAddr(g)||"").trim(),desc:(gDesc(g)||"").trim()};
     const mk=e=>({id:id("e"),title:g.kind==="once"||gd(g).name?gName(g):e.title,date:e.date,time:e.time||"",end:e.time?(e.end||addMin(e.time,60)):"",...base});
     if(r!=="none"){S.events.push({...mk(g.first),title:gName(g),repeat:r,until:gUntil(g)||null});n++;}
     else if(g.kind==="repeat"&&!g.q){g.list.forEach(e=>{S.events.push({...mk(e),repeat:"none",until:null});n++;});}
-    else{S.events.push({...mk(g.first),repeat:"none",until:null});n++;}
-    IC.done[g.id]="added";});
+    else{S.events.push({...mk(g.first),repeat:"none",until:null});n++;}});
+  IC=null;
   stack.length=0;route={name:"settings"};go("calendar",{},true);toast(`Added ${n} event${n===1?"":"s"}`);
 }
 document.addEventListener("click",ev=>{
-  const b=ev.target.closest("[data-impgo],[data-impopen],[data-impc],[data-imprep],[data-imparea],[data-impdef],[data-impcd],[data-impskipall],[data-impadd]");if(!b)return;
+  const b=ev.target.closest("[data-impgo],[data-impc],[data-imprep],[data-imparea],[data-impdef],[data-impcd],[data-impadd]");if(!b)return;
   ev.stopPropagation();
   const ds=b.dataset,gid=b.closest("[data-impg]")?.dataset.impg,dd=()=>(IC.dec[gid]=IC.dec[gid]||{});
     if("impgo" in ds){impErr="";go("importCal",{});return;}
-  if("impopen" in ds){go("importCal",{cal:ds.impopen});return;}
   if("impc" in ds){const d=dd();d.c=d.c===ds.impc?"":ds.impc;
     if(d.c==="keep"&&d.cd===undefined){d.cd=false;d.cd=pinnedNow()+pinnedNew()<3;}impRender();return;}
   if("imprep" in ds){dd().rep=ds.imprep;impRender();return;}
   if("imparea" in ds){dd().area=ds.imparea||null;impRender();return;}
   if("impdef" in ds){IC.area=ds.impdef||null;impRender();return;}
   if("impcd" in ds){const d=dd();d.cd=!d.cd;impRender();return;}
-  if("impskipall" in ds){calGroups(IC).filter(g=>!IC.done[g.id]&&g.kind===ds.impskipall&&!gd(g).c).forEach(g=>{(IC.dec[g.id]=IC.dec[g.id]||{}).c="skip";});impRender();return;}
   if("impadd" in ds){impAdd();return;}
 },true);
 document.addEventListener("change",ev=>{const t=ev.target;if(t.id!=="impfile"||!t.files||!t.files[0])return;const f=t.files[0];
   f.text().then(txt=>{if(!/BEGIN:VCALENDAR/.test(txt)){impErr="That file isn't a calendar.";render();return;}
-    const r=icsParse(txt,TODAY,120);const cid=addCal(r.name||f.name.replace(/\.ics$/i,""),r.events,"");impErr="";go("importCal",{cal:cid});
+    const r=icsParse(txt,TODAY,120);const c=newImport(r.name||f.name.replace(/\.ics$/i,""),r.events);
+    if(!calGroups(c).length){impErr="No upcoming events.";render();return;}
+    impErr="";IC=c;go("importCal",{sort:1});
   }).catch(()=>{impErr="Couldn't read that file.";render();});});
 document.addEventListener("input",ev=>{const t=ev.target;if(!t.dataset||!t.dataset.impf||!IC)return;const gid=t.closest("[data-impg]")?.dataset.impg;if(!gid)return;(IC.dec[gid]=IC.dec[gid]||{})[t.dataset.impf]=t.value;
-  if(t.dataset.impf==="name"){const h=t.closest("[data-impg]").querySelector(".t");const g=calGroups(IC).find(x=>x.id===gid);if(h&&g)h.textContent=gName(g);}save();});
+  if(t.dataset.impf==="name"){const h=t.closest("[data-impg]").querySelector(".t");const g=calGroups(IC).find(x=>x.id===gid);if(h&&g)h.textContent=gName(g);}});
 
 /* ================= RENDER ================= */
 function render(){
